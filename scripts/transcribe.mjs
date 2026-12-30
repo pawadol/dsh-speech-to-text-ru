@@ -8,11 +8,11 @@
  *
  * Options:
  *   --wav <path>        required, canonical 16 kHz mono PCM16 WAV
- *   --model-dir <path>  required, directory containing gigaam-v3/{model.onnx,tokens.txt}
+ *   --model-dir <path>  required, directory containing gigaam-v4/{model.int8.onnx,tokens.txt}
  *                       and silero/silero_vad.onnx (the provider cache layout)
  *   --engine <name>     gigaam-ctc (default) or whisper
  *   --threads <n>       native threads (default 2)
- *   --language <code>   ru (default), en or auto/"" (whisper only)
+  *   --language <code>   ru (default), en or auto (accepted; GigaAM has no language conditioning)
  *   --json              print machine-readable JSON instead of the transcript
  */
 import { readFileSync } from 'node:fs'
@@ -55,8 +55,8 @@ const modelConfig = engine === 'whisper'
       debug: 0,
     }
   : {
-      nemoCtc: { model: join(modelDir, 'gigaam-v3', 'model.onnx') },
-      tokens: join(modelDir, 'gigaam-v3', 'tokens.txt'),
+      nemoCtc: { model: join(modelDir, 'gigaam-v4', 'model.int8.onnx') },
+      tokens: join(modelDir, 'gigaam-v4', 'tokens.txt'),
       numThreads: threads,
       provider: 'cpu',
       debug: 0,
@@ -83,7 +83,7 @@ const result = recognizer.getResult(stream)
 const inferenceSeconds = (performance.now() - decodeStart) / 1000
 const payload = {
   engine,
-  language: engine === 'whisper' ? nativeLanguage : 'ru',
+  language: engine === 'whisper' ? nativeLanguage : language,
   text: result.text.trim(),
   audioSeconds,
   inferenceSeconds,
