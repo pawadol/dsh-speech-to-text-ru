@@ -14,7 +14,7 @@
 
 # 1) Register the Russian provider next to the shipped SenseVoice provider.
 #    `dshHomePath` resolves to an absolute path under the Harness home, e.g.
-#    ~/.dsh/speech-to-text/gigaam-ru/models/gigaam-v3/model.onnx
+#    ~/.dsh/speech-to-text/gigaam-ru/models/gigaam-v4/model.int8.onnx
 - insert:
     - id: speech-to-text-gigaam
       name: 'dsh-speech-to-text-ru'
