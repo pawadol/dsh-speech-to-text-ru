@@ -1,7 +1,7 @@
 {
   "name": "dsh-speech-to-text-ru",
-  "description": "Local Russian speech-to-text provider for DeepSeek Harness voice input (GigaAM-v3 NeMo CTC, Whisper fallback) — локальное распознавание русской речи",
-  "version": "0.1.0",
+  "description": "Local Russian and English speech-to-text provider for DeepSeek Harness voice input (GigaAM-v4 e2e CTC INT8, Whisper fallback) — локальное распознавание речи",
+  "version": "0.2.0",
   "icon": "./icon.svg",
   "type": "module",
   "main": "lib/index.js",
@@ -25,7 +25,8 @@
     "lib/wave.js",
     "runtime/assets.json",
     "cordis.patch.yml",
-    "README.md"
+    "README.md",
+    "README.ru.md"
   ],
   "keywords": [
     "dsh",
@@ -37,6 +38,7 @@
     "asr",
     "russian",
     "gigaam",
+    "gigaam-v4",
     "whisper",
     "sherpa-onnx",
     "распознавание речи"
@@ -44,7 +46,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/almaziphone/dsh-speech-to-text-ru.git"
+    "url": "git+https://github.com/pawadol/dsh-speech-to-text-ru.git"
   },
   "publishConfig": {
     "access": "public"
@@ -58,15 +60,16 @@
       "patch": "./cordis.patch.yml"
     }
   },
-  "homepage": "https://github.com/almaziphone/dsh-speech-to-text-ru#readme",
+  "homepage": "https://github.com/pawadol/dsh-speech-to-text-ru#readme",
   "bugs": {
-    "url": "https://github.com/almaziphone/dsh-speech-to-text-ru/issues"
+    "url": "https://github.com/pawadol/dsh-speech-to-text-ru/issues"
   },
   "author": {
     "name": "ALmAZ",
     "url": "https://github.com/almaziphone"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20",
+    "dsh": "^0.4.0-rc.1"
   }
 }
