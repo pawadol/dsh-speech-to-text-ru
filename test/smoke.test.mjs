@@ -12,7 +12,8 @@
  */
 
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { mkdtemp, readFile, readdir, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -464,6 +465,21 @@ test("worker module exports do not require a model or native addon", () => {
 	// Importing the worker must not start the HTTP server or run its entry point.
 	assert.equal(typeof process.argv[1], "string");
 	assert.doesNotMatch(process.argv[1], /lib\/worker\.js$/);
+});
+
+test("worker entry point works through an installation junction", async (t) => {
+	const temporary = await mkdtemp(join(tmpdir(), "dsh-ru-junction-"));
+	t.after(() => rm(temporary, { recursive: true, force: true }));
+	const linkedLib = join(temporary, "lib");
+	await symlink(join(root, "lib"), linkedLib, process.platform === "win32" ? "junction" : "dir");
+	const result = spawnSync(process.execPath, [join(linkedLib, "worker.js"), "{}"], {
+		encoding: "utf8",
+		env: { ...process.env, DSH_SPEECH_TOKEN: "a".repeat(64) },
+		timeout: 5000
+	});
+	assert.equal(result.error, void 0);
+	assert.equal(result.status, 1, "the entry point must report configuration errors instead of silently exiting");
+	assert.match(result.stderr, /Unsupported local speech engine/);
 });
 
 test("authenticated loopback transport", async (t) => {
