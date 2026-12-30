@@ -1,257 +1,136 @@
 # dsh-speech-to-text-ru
 
-**Локальное распознавание русской речи для голосового ввода в [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).**
-Добавляет второй, полностью офлайновый распознаватель — **GigaAM-v3 e2e CTC int8** — рядом со
-штатным SenseVoice, который понимает только китайский, английский, кантонский, японский и
-корейский. Звук не покидает компьютер.
+**Локальное распознавание русской и английской речи для голосового ввода [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).**
 
-[![CI](https://github.com/almaziphone/dsh-speech-to-text-ru/actions/workflows/ci.yml/badge.svg)](https://github.com/almaziphone/dsh-speech-to-text-ru/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![DSH](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.5-4b6cf0)](https://github.com/deepseek-ai/deepseek-harness)
-[![English README](https://img.shields.io/badge/README-English-blue)](README.md)
-
-## Зачем
-
-Штатный плагин **Voice input** в DSH транскрибирует через SenseVoiceSmall, который не знает
-русский. Этот бандл регистрирует ещё одного провайдера `speechToText` на базе GigaAM-v3
-(русская ASR-модель от Sber, MIT) через нативный рантайм `sherpa-onnx`, который уже встроен в
-DSH. Без облака, API-ключей, Python и отдельных сервисов.
+Этот форк обновляет исходный `almaziphone/dsh-speech-to-text-ru` до **GigaAM-v4 e2e CTC INT8**. Плагин использует прежний путь `sherpa-onnx` NeMo CTC, но с 64 mel bins, пунктуацией, заглавными буквами и нормализацией чисел. Whisper Small остаётся многоязычным запасным движком. Аудио обрабатывается локально и никуда не отправляется.
 
 ## Что внутри
 
 | | |
 |---|---|
-| Модель | GigaAM-v3 **e2e** CTC INT8 (пунктуация, заглавные буквы и нормализация чисел — уже в модели) |
-| Качество | **3.0 % WER** на контрольном наборе, **0 лексических ошибок** (отличия — только запись чисел) |
-| Скорость | **RTF 0.017** на 2 потоках — фраза 8.4 с распознаётся за **~0.17 с**, загрузка модели ~0.36 с |
-| Память | пик ~**564 MiB**; воркер выгружается после `idleTimeoutMs` |
-| Скачивание | 319.9 МБ модель + 2 КБ токены + 1.8 МБ Silero VAD, проверка размером и SHA-256 |
-| Языки | `ru` (родной), `auto`; мультиязычный Whisper — как fallback-движок (`en` и ещё 99) |
-| Приватность | инференс на CPU этой машины; звук никуда не отправляется |
-| Платформы | macOS arm64/x64, Linux x64/arm64, Windows x64 — везде, где работает DSH Desktop |
+| Модель | GigaAM-v4 **e2e CTC INT8**, русский и английский |
+| Рантайм | `sherpa-onnx-node` 1.13.8, CPU, NeMo CTC |
+| Загрузка | 242,1 МБ модель + 843 Б токены + 1,8 МБ Silero VAD — около **244 МБ** |
+| Целостность | Закреплены ревизия Hugging Face, размер и SHA-256 |
+| Языки | `ru`, `en`, `auto`; отдельного языкового кондиционирования у CTC-экспорта нет |
+| Приватность | Офлайн-инференс, без API-ключей и телеметрии |
+| Платформы | Там, где DSH и нативный `sherpa-onnx` поддерживают платформу |
 
 ## Требования
 
-- **DSH Desktop ≥ 0.2.1-rc.5** (или CLI/Web-профиль из бандлов `dsh-base` + `dsh-web-app`).
-- ~330 МБ на диске под кэш модели и ~0.6 ГБ RAM, пока распознаватель загружен.
-- Сеть для первого скачивания модели (Hugging Face, запасное зеркало `hf-mirror.com`).
-  Полностью офлайновые машины — см. [Офлайн-установка](#офлайн-установка).
+- **DeepSeek Harness 0.4.0-rc.1**; в манифесте объявлено `engines.dsh: ^0.4.0-rc.1`.
+- Node.js 20 или новее для независимой разработки.
+- Закреплённая зависимость `sherpa-onnx-node` или рантайм, встроенный в DSH.
+- Сеть для первого скачивания модели; дальше распознавание работает офлайн.
 
 ## Установка
 
-> **Порядок важен.** Сначала включите штатный **Voice input**, потом добавляйте этот бандл.
-> DSH применяет патчи бандлов в порядке `dsh.profile.bundles`, и русский бандл должен идти
-> *после* voice-input, чтобы стать распознавателем по умолчанию. Скрипт ниже делает это
-> автоматически; при ручной установке в обратном порядке просто выберите **GigaAM-v3 · RU (int8)**
-> один раз в настройках — DSH запомнит выбор (либо добавьте блок патча, который пишет
-> `scripts/install.sh`).
-
-### Одна команда (рекомендуется)
-
-```bash
-# одной строкой, без клонирования:
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/almaziphone/dsh-speech-to-text-ru/main/scripts/install.sh)" install.sh
-
-# или из клона (`--spec .` — поставить сам клон вместо GitHub):
-git clone https://github.com/almaziphone/dsh-speech-to-text-ru
-cd dsh-speech-to-text-ru
-./scripts/install.sh
-```
-
-Скрипт использует CLI `dsh`, поставляемый с DSH Desktop, делает бэкап профиля, включает
-**Voice input**, ставит и выбирает бандл (`dsh plugin add` — pnpm подтянет закреплённый
-`sherpa-onnx-node@1.13.8` под вашу платформу) и фиксирует `defaultProvider: gigaam-ru`,
-`language: ru` в патче профиля — поэтому дальнейшие переключения бандлов не собьют умолчание.
-
-### Вручную
-
-1. В DSH откройте **Plugins** и включите **Voice input** — появятся кнопка микрофона, сервис
-   `speechToText` и его настройки.
-2. Добавьте бандл (CLI `dsh` на macOS —
-   `/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`; добавьте в `PATH`
-   или вызывайте по полному пути):
+1. Сначала включите штатный **Voice input**, чтобы появился сервис `speechToText`.
+2. В **Plugins → Add plugin** выберите этот клон либо установите через CLI:
 
    ```bash
-   dsh plugin --profile desktop add github:almaziphone/dsh-speech-to-text-ru
+   dsh plugin --profile <profile> add /absolute/path/to/dsh-speech-to-text-ru
    ```
 
-3. Обновите окно (`Cmd+R` / `Ctrl+R`), откройте **Settings → Voice input**: распознаватель
-   должен быть **GigaAM-v3 · RU (int8)**, язык — **ru**. Если нет (например, Voice input
-   включили после установки бандла) — выберите его один раз, DSH запомнит выбор в профиле.
+   Для установки с GitHub используется `github:pawadol/dsh-speech-to-text-ru`.
+3. Откройте **Settings → Voice input** и выберите **GigaAM-v4 · RU (int8)**, если он ещё не выбран.
 
-Другие источники:
+Строка провайдера добавляется через `cordis.patch.yml` и должна быть применена после бандла голосового ввода.
+
+## Распространение
+
+| Источник | Команда |
+|---|---|
+| Локальный клон | `dsh plugin --profile desktop add /path/to/checkout` |
+| Форк на GitHub | `dsh plugin --profile desktop add github:pawadol/dsh-speech-to-text-ru` |
+| Архив релиза | `dsh plugin --profile desktop add ./dsh-speech-to-text-ru-0.2.0.tgz` |
+| npm | `dsh plugin --profile desktop add dsh-speech-to-text-ru` после публикации |
+
+Веса модели **не входят** в пакет: закреплённые GigaAM-v4 INT8, токены и Silero VAD — около **244 МБ** — скачиваются один раз при подготовке и проверяются по SHA-256.
+
+Публикация:
 
 ```bash
-dsh plugin --profile desktop add ./dsh-speech-to-text-ru-0.1.0.tgz   # архив из Releases
-dsh plugin --profile desktop add dsh-speech-to-text-ru               # npm, после публикации
-dsh plugin --profile desktop add /path/to/cloned/checkout            # локальный клон (link:)
+npm publish --access public
+gh release create v0.2.0 --generate-notes dsh-speech-to-text-ru-0.2.0.tgz
 ```
 
 ## Первый запуск
 
-Модель **не входит** в пакет. При первой подготовке DSH скачивает закреплённые файлы с
-Hugging Face (ревизия зафиксирована, размер и SHA-256 проверяются на лету) в
-`~/.dsh/speech-to-text/gigaam-ru/`:
+Кэш по умолчанию — `~/.dsh/speech-to-text/gigaam-ru/`:
 
-```
-~/.dsh/speech-to-text/gigaam-ru/models/gigaam-v3/model.onnx         319 869 121 Б
-~/.dsh/speech-to-text/gigaam-ru/models/gigaam-v3/tokens.txt               2 006 Б
-~/.dsh/speech-to-text/gigaam-ru/models/silero/silero_vad.onnx         1 807 522 Б
+```text
+models/gigaam-v4/model.int8.onnx    242 080 937 Б
+models/gigaam-v4/tokens.txt             843 Б
+models/silero/silero_vad.onnx     1 807 522 Б
 ```
 
-Нажмите **Download and prepare** в настройках голосового ввода либо просто микрофон: воркер
-загрузит модель (~0.4 с), когда кэш будет полным.
+Нажмите **Download and prepare** в настройках голосового ввода либо начните запись. Существующий кэш проверяется без скачивания.
 
-### Офлайн-установка
-
-Скопируйте каталог кэша с уже подготовленной машины в тот же путь на целевой (провайдер
-перепроверит каждый файл по SHA-256 перед использованием), либо укажите свои пути через
-`modelDirectory` / `vadModelPath` в патче профиля. Чтобы вообще запретить публичные загрузки,
-задайте `modelOrigin`, например внутреннее зеркало.
-
-## Использование
-
-1. Нажмите микрофон в поле ввода, продиктуйте по-русски, нажмите **Stop**.
-2. Текст вставится в черновик сообщения — с пунктуацией, заглавными буквами и нормализованными
-   числами (`в 15:30`, `9:00`), готовый к правке или отправке.
-3. Распознаватель и язык можно менять в **Settings → Voice input**; выбор хранится в профиле.
-
-## Качество (замеры на контрольном наборе)
-
-| | GigaAM-v3 e2e CTC INT8 (по умолчанию) | Whisper Small INT8 (fallback) |
-|---|---|---|
-| WER по корпусу | **3.03 %** (0 лексических ошибок) | 13.64 % |
-| Точных совпадений | 4 / 5 фраз | 2 / 5 |
-| RTF на 2 потоках | **0.017** | 0.257 |
-| RTF на 4 потоках | 0.014 | 0.264 |
-| Пик RSS | **564 MiB** | 1.40 GiB |
-| Загрузка | 0.36 с | 0.61 с |
-
-Контрольные фразы, расшифровки и методика — в [docs/asr-validation.md](docs/asr-validation.md) и
-[docs/model-assets.json](docs/model-assets.json).
+Для офлайн-установки скопируйте проверенный кэш или укажите абсолютные `modelDirectory` и `vadModelPath`. Параметр `modelOrigin` позволяет запретить другие источники и использовать только указанное зеркало.
 
 ## Настройка
 
-Строка провайдера в профиле — `speech-to-text-gigaam`. Переопределяйте её в
-`~/.dsh/profiles/<profile>/cordis.patch.yml` (пользовательский патч всегда главнее слоя бандла):
+Переопределите строку `speech-to-text-gigaam` в патче профиля:
 
 ```yaml
 - id: speech-to-text-gigaam
   config:
-    threads: 4              # потоков CPU (по умолчанию 2)
-    precision: int8         # int8 (по умолчанию) или fp32 (крупнее, пока не закреплён)
-    engine: gigaam-ctc      # gigaam-ctc (по умолчанию) или whisper
-    idleTimeoutMs: 300000   # выгрузить воркер после 5 минут тишины
-    # modelDirectory: /abs/path/to/models/gigaam-v3
-    # vadModelPath: /abs/path/to/silero_vad.onnx
-    # modelOrigin: https://hf-mirror.com     # явное зеркало без fallback
+    threads: 2
+    precision: int8
+    engine: gigaam-ctc
+    idleTimeoutMs: 300000
+    # modelDirectory: /absolute/path/to/models/gigaam-v4
+    # vadModelPath: /absolute/path/to/silero_vad.onnx
+    # modelOrigin: https://hf-mirror.com
 ```
 
 | Ключ | По умолчанию | Значение |
 |---|---|---|
-| `providerId` | `gigaam-ru` | Id провайдера в селекторе |
-| `engine` | `gigaam-ctc` | `gigaam-ctc` (русский) или `whisper` (мультиязычный fallback) |
-| `precision` | `int8` | `int8` / `fp32` (пока закреплены только INT8-ассеты) |
-| `threads` | `2` | Потоки нативного инференса (4 дают ~20 % на этом CPU) |
-| `dataRoot` | `~/.dsh/speech-to-text/gigaam-ru` | Абсолютный корень кэша моделей |
-| `modelDirectory`, `vadModelPath` | – | Готовые абсолютные файлы вместо скачивания |
-| `modelOrigin`, `modelOrigins` | Hugging Face + HF-Mirror | Источники загрузки |
-| `segmentSeconds` | `30` | Максимальная длительность VAD-сегмента |
-| `vadThreshold`, `minSpeechSeconds`, `minSilenceSeconds`, `vadOnsetPaddingSeconds` | `0.5`, `0.25`, `0.5`, `0.4` | Настройка Silero VAD |
-| `idleTimeoutMs` | `300000` | Остановить воркер после простоя (`0` — держать) |
+| `providerId` | `gigaam-ru` | Идентификатор провайдера |
+| `engine` | `gigaam-ctc` | `gigaam-ctc` или `whisper` |
+| `precision` | `int8` | Сейчас закреплены только INT8-ассеты |
+| `threads` | `2` | Потоки CPU |
+| `dataRoot` | `~/.dsh/speech-to-text/gigaam-ru` | Корень кэша моделей |
+| `segmentSeconds` | `30` | Максимальная длительность сегмента Silero VAD |
+| `idleTimeoutMs` | `300000` | Остановить воркер после простоя; `0` держит его запущенным |
 | `maxPending`, `inferenceTimeoutMs`, `prepareTimeoutMs` | `4`, `120000`, `3600000` | Очередь и таймауты |
 
-Выбор по умолчанию для сервиса задаётся на строке `speech-to-text`
-(`defaultProvider: gigaam-ru`, `language: ru`).
+Выбор по умолчанию для сервиса задаётся строкой `speech-to-text`: `defaultProvider: gigaam-ru`, `language: ru`.
 
-## Движки
+## Движки и языки
 
-- **`gigaam-ctc`** (по умолчанию) — GigaAM-v3 e2e CTC для sherpa-onnx (NeMo-CTC). Русский,
-  MIT, лучшее качество и скорость. Английский не предлагается: GigaAM транслитерирует
-  английские слова кириллицей и ошибается в написании.
-- **`whisper`** — Whisper Small INT8 (99 языков). Медленнее и менее точен на русском, но удобен
-  для смешанной русско-английской диктовки. Включите `engine: whisper`, язык выбирайте в
-  настройках голоса. (sherpa-onnx принимает только `""` как auto-detect; провайдер сам
-  превращает `auto` в `""`.)
+- **`gigaam-ctc`** — GigaAM-v4 e2e CTC INT8 через `nemoCtc` и `featureDim: 64`. Поддерживаются русский и английский, пунктуация и заглавные буквы. Подсказки языка нужны для совместимости селектора, но не передаются модели: у этого экспорта нет языкового кондиционирования.
+- **`whisper`** — многоязычный запасной Whisper Small INT8 с `featureDim: 80`. Поддерживаются `ru`, `en` и `auto`; `auto` преобразуется в пустую строку, потому что нативный sherpa-onnx отклоняет литерал `auto`.
 
-## Как это работает
+## Проверка
 
-```
-Хост-плагин (lib/index.js)                     воркер-процесс (lib/worker.js)
-─────────────────────────                      ──────────────────────────────────
-проверка кэша при активации (без загрузок)     загрузка sherpa-onnx OfflineRecognizer
-prepare(): скачать → проверить → загрузить     загрузка Silero VAD
-transcribe(): POST WAV на 127.0.0.1:PORT  ───► декодирование VAD-сегментов
-  bearer-токен, один последовательный воркер    → JSON с текстом обратно
-таймаут простоя / отмена → завершение
+На Windows x64 с Node 26.14.0 и `sherpa-onnx-node` 1.13.8 модель скачана, SHA-256 проверен. Русская запись длиной 11,29 с дала:
+
+```text
+Ничьих, не требуя похвал, Счастлив уж я надеждый сладкой, Что дева с трепетом любви
+Посмотрит, может быть, украдкой, На песни грешные мои. У лукоморья дуб зелёный
 ```
 
-- Ассеты **закреплены по ревизии** на Hugging Face, размер и SHA-256 проверяются на лету;
-  проверенный файл повторно не качается.
-- Нативный `sherpa-onnx-node` берётся из зависимостей пакета (или из бандла приложения как
-  fallback) — этот пакет никогда не тащит платформенные бинарники в себе.
-- Воркер — дочерний Node-процесс со случайным 32-байтным токеном; loopback-сервер принимает
-  только `POST /transcribe` от Хоста. Звук остаётся в памяти.
-- Провайдер — обычная запись плагина DSH (`apply/inject`) с состоянием подготовки
-  (`check → download → verify → load`), поэтому стандартные карточки прогресса, отмена и
-  настройки работают как у штатного провайдера.
-
-## Если что-то не работает
-
-| Симптом | Что делать |
-|---|---|
-| Нет микрофона в поле ввода | Включите **Plugins → Voice input**; обновите окно (`Cmd+R`). |
-| Провайдера нет в селекторе | Проверьте **Plugins** на ошибку загрузки бандла; убедитесь, что Voice input включён (провайдеру нужен сервис `speechToText`) и бандл идёт в профиле после него. |
-| Ошибка «Download and prepare» | Проверьте сеть/диск; UI покажет источник и причину. `modelOrigin` может указывать на зеркало. |
-| Кэш с другой машины игнорируется | Имена файлов должны совпадать с `runtime/assets.json`; провайдер проверяет имя, размер и SHA-256. |
-| Медленно / грузит CPU | Оставьте `threads: 2`, уменьшите `segmentSeconds`; воркер выгружается после `idleTimeoutMs`. |
-| Как удалить | `dsh plugin --profile desktop remove dsh-speech-to-text-ru` и выключите **Voice input** (или оставьте для SenseVoice). |
-
-## Приватность
-
-Из сети скачиваются только веса модели с Hugging Face. Записи распознаются на CPU Хоста, в
-памяти, локальным процессом и никуда не загружаются. API-ключи не нужны, телеметрии в плагине нет.
+Прямое декодирование заняло 0,768 с; полный pipeline worker + Silero VAD — 0,852 с. Это функциональный smoke-тест, а не corpus WER-бенчмарк. Подробности — в [docs/asr-validation.md](docs/asr-validation.md) и [docs/model-assets.json](docs/model-assets.json).
 
 ## Разработка
 
 ```bash
-npm install                      # только закреплённый нативный рантайм sherpa
-node --test test/smoke.test.mjs  # 15 контрактных/юнит-тестов без модели (CI гоняет их)
-npm pack                         # собрать устанавливаемый архив
-node scripts/transcribe.mjs --wav samples/16k.wav --model-dir ~/.dsh/speech-to-text/gigaam-ru/models
+npm install
+node --test test/smoke.test.mjs
+npm pack
+node scripts/transcribe.mjs --wav samples/16k.wav --model-dir ~/.dsh/speech-to-text/gigaam-ru/models --json
 ```
 
-Установка из локального клона для разработки (модуль по `file://`-URL, без установки пакета):
-
-```bash
-dsh plugin --profile dev-profile add /path/to/checkout
-```
-
-## Встраивание в DeepSeek Harness (upstream)
-
-`CONTRIBUTING.md` проекта сейчас прямо указывает, что внешние pull request'ы не принимаются,
-поэтому вместо PR предложение опубликовано в Discussions проекта:
-
-- Предложение по встраиванию (категория Ideas): https://github.com/deepseek-ai/deepseek-harness/discussions/11745
-- Анонс плагина (Show Your Plugins!): https://github.com/deepseek-ai/deepseek-harness/discussions/11746
-
-Готовый к переносу набор изменений — новый пакет `packages/experimental/speech-to-text-gigaam`
-по образцу `speech-to-text-sensevoice`, строка провайдера в `voice-input-bundle`, манифесты
-официальных бандлов, документация и тесты — описан в [docs/upstream.md](docs/upstream.md).
-Если проект откроет внешние контрибуции (или мейнтейнеры попросят код), порт механический:
-этот репозиторий — рабочий прототип.
+Smoke-тесты не скачивают модели и не загружают нативный addon. Для реального инференса нужны закреплённые ассеты.
 
 ## Благодарности и лицензии
 
-- **GigaAM-v3** — © SaluteDevices / Sber, MIT. ONNX-конвертация для sherpa-onnx —
-  [Smirnov75](https://huggingface.co/Smirnov75/GigaAM-v3-sherpa-onnx).
-- **sherpa-onnx** — Apache-2.0 (next-gen Kaldi team); Silero VAD — MIT.
-- **DeepSeek Harness** — архитектура провайдера (машина состояний подготовки, транспорт воркера,
-  VAD-сегментация, контракт плагина) адаптирована из MIT-пакета
-  `@deepseek-ai/dsh-experimental-speech-to-text-sensevoice` и документированного контракта
-  сервиса `speechToText`.
-- Этот бандл: MIT, см. [LICENSE](LICENSE).
+- Исходный провайдер: [almaziphone/dsh-speech-to-text-ru](https://github.com/almaziphone/dsh-speech-to-text-ru), MIT.
+- GigaAM-v4: SaluteDevices / Sber, MIT; исходные веса — [ai-sage/GigaAM-v4](https://huggingface.co/ai-sage/GigaAM-v4).
+- INT8 ONNX-экспорт: [ai-babai/gigaam-v4-onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx), ревизия `d39e2a200f596315acef7003d246b65a73e9a327`.
+- `sherpa-onnx`: Apache-2.0; Silero VAD: MIT; ассеты Whisper — по их upstream-лицензиям.
+- Этот форк: MIT, см. [LICENSE](LICENSE).
 
----
-
-English documentation: [README.md](README.md)
+English documentation: [README.md](README.md).
