@@ -76,7 +76,7 @@ const gigaamConfig = {
 test("package contract", async () => {
 	const manifest = await readJson("package.json");
 	assert.equal(manifest.name, "dsh-speech-to-text-ru");
-	assert.equal(manifest.version, "0.1.0");
+	assert.equal(manifest.version, "0.2.0");
 	assert.equal(manifest.type, "module");
 	assert.equal(manifest.main, "lib/index.js");
 	assert.equal(manifest.license, "MIT");
@@ -85,8 +85,9 @@ test("package contract", async () => {
 	assert.equal(manifest.publishConfig.access, "public");
 	assert.deepEqual(manifest.repository, {
 		type: "git",
-		url: "git+https://github.com/almaziphone/dsh-speech-to-text-ru.git"
+		url: "git+https://github.com/pawadol/dsh-speech-to-text-ru.git"
 	});
+	assert.equal(manifest.engines.dsh, "^0.4.0-rc.1");
 	assert.deepEqual(manifest.exports, {
 		".": "./lib/index.js",
 		"./worker": "./lib/worker.js",
@@ -178,9 +179,9 @@ test("README documents distribution", async () => {
 		"## Distribution",
 		"npm publish --access public",
 		"dsh plugin --profile desktop add",
-		"github:almaziphone/dsh-speech-to-text-ru",
-		"0.2.1-rc.5",
-		"322 MB",
+		"github:pawadol/dsh-speech-to-text-ru",
+		"0.4.0-rc.1",
+		"244 MB",
 		"not** bundled"
 	]) assert.ok(readme.includes(needle), `README must document ${needle}`);
 });
@@ -278,9 +279,9 @@ test("provider registration against a mock Host context", async (t) => {
 	assert.equal(registrations.length, 1);
 	const entry = registrations[0];
 	assert.equal(entry.info.id, "gigaam-ru");
-	assert.equal(entry.info.name, "GigaAM-v3 · RU (int8)");
+	assert.equal(entry.info.name, "GigaAM-v4 · RU (int8)");
 	assert.equal(entry.info.location, "host-local");
-	assert.deepEqual(entry.info.languages, ["ru", "auto"]);
+	assert.deepEqual(entry.info.languages, ["ru", "en", "auto"]);
 	assert.deepEqual(entry.info.downloadSources, ["https://huggingface.co", "https://hf-mirror.com"]);
 	assert.deepEqual(entry.info.setupEstimate, {
 		recommendedDiskBytes: 800 * 1024 * 1024,
@@ -314,7 +315,7 @@ test("pinned assets manifest", async () => {
 		assert.ok(engine, `missing engine ${kind}`);
 		assert.ok(engine.directory.length > 0);
 		for (const [role, asset] of Object.entries(engine.precisions.int8)) {
-			// GigaAM files are renamed to model.onnx/tokens.txt in the cache; Whisper keeps upstream names.
+			// GigaAM keeps its upstream INT8 filename; Whisper keeps upstream names too.
 			if (kind === "whisper") assert.equal(asset.name, asset.url.split("/").at(-1), `${kind}.${role} name must match URL`);
 			assert.match(asset.url, pinned, `${kind}.${role} must be revision-pinned`);
 			assert.ok(Number.isSafeInteger(asset.bytes) && asset.bytes > 0);
@@ -322,10 +323,12 @@ test("pinned assets manifest", async () => {
 		}
 	}
 	assert.deepEqual(Object.keys(assets.providers["gigaam-ctc"].precisions.int8), ["model", "tokens"]);
-	assert.equal(assets.providers["gigaam-ctc"].precisions.int8.model.name, "model.onnx");
+	assert.equal(assets.providers["gigaam-ctc"].precisions.int8.model.name, "model.int8.onnx");
 	assert.equal(assets.providers["gigaam-ctc"].precisions.int8.tokens.name, "tokens.txt");
-	assert.equal(assets.providers["gigaam-ctc"].precisions.int8.model.bytes, 319869121);
-	assert.equal(assets.providers["gigaam-ctc"].precisions.int8.tokens.bytes, 2006);
+	assert.equal(assets.providers["gigaam-ctc"].precisions.int8.model.bytes, 242080937);
+	assert.equal(assets.providers["gigaam-ctc"].precisions.int8.tokens.bytes, 843);
+	assert.equal(assets.providers["gigaam-ctc"].precisions.int8.model.sha256, "0f61ec8ca69517cb68e24531c5000053b80ab84cf7071cc294571edfae493462");
+	assert.equal(assets.providers["gigaam-ctc"].precisions.int8.tokens.sha256, "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e");
 	assert.equal(assets.providers.whisper.precisions.int8.encoder.bytes, 112442483);
 	assert.equal(assets.providers.whisper.precisions.int8.decoder.bytes, 262226114);
 	assert.equal(assets.providers.whisper.precisions.int8.tokens.bytes, 816730);
@@ -336,7 +339,7 @@ test("pinned assets manifest", async () => {
 
 test("language policy is Russian-first and engine aware", () => {
 	assert.deepEqual(languages, ["ru", "en", "auto"]);
-	assert.deepEqual(languagesForEngine("gigaam-ctc"), ["ru", "auto"]);
+	assert.deepEqual(languagesForEngine("gigaam-ctc"), ["ru", "en", "auto"]);
 	assert.deepEqual(languagesForEngine("whisper"), ["ru", "en", "auto"]);
 	assert.throws(() => languagesForEngine("sensevoice"), /Unsupported local speech engine/);
 	// GigaAM NeMo CTC has no language option; every advertised hint is accepted and ignored.
@@ -391,7 +394,7 @@ test("worker config parsing", () => {
 
 test("native recognizer configuration", () => {
 	const gigaam = buildNativeConfig(normalizeWorkerConfig(gigaamConfig));
-	assert.deepEqual(gigaam.featConfig, { sampleRate: 16000, featureDim: 80 });
+	assert.deepEqual(gigaam.featConfig, { sampleRate: 16000, featureDim: 64 });
 	assert.deepEqual(gigaam.modelConfig.nemoCtc, { model: "/models/model.onnx" });
 	assert.equal(gigaam.modelConfig.tokens, "/models/tokens.txt");
 	assert.equal(gigaam.modelConfig.numThreads, 2);
@@ -412,6 +415,7 @@ test("native recognizer configuration", () => {
 		tailPaddings: -1
 	});
 	assert.equal(whisper.modelConfig.nemoCtc, void 0);
+	assert.deepEqual(whisper.featConfig, { sampleRate: 16000, featureDim: 80 });
 	assert.equal(buildNativeConfig(normalizeWorkerConfig({
 		...gigaamConfig,
 		engine: "whisper",
