@@ -3,7 +3,7 @@
 #
 #   scripts/install.sh                                   # installs from GitHub (default)
 #   scripts/install.sh --spec .                          # from this checkout (dev/local)
-#   scripts/install.sh --spec ./dsh-speech-to-text-ru-0.1.0.tgz
+#   scripts/install.sh --spec ./dsh-speech-to-text-ru-0.2.0.tgz
 #
 # The script does, in order (this order matters for DSH bundle precedence):
 #   1. enable the shipped "Voice input" bundle  -> gives the speechToText service + mic UI
@@ -18,7 +18,7 @@ set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROFILE="${DSH_PROFILE:-desktop}"
 DSH_CLI="${DSH_CLI:-}"
-SPEC="github:almaziphone/dsh-speech-to-text-ru"
+SPEC="github:pawadol/dsh-speech-to-text-ru"
 MARKER="# >>> dsh-speech-to-text-ru default selection"
 END_MARKER="# <<< dsh-speech-to-text-ru default selection"
 while [ $# -gt 0 ]; do
@@ -107,7 +107,7 @@ PY
 cat <<INFO
 
 Done. Refresh the DSH window (Cmd+R / Ctrl+R), then Settings -> Voice input:
-recognizer "GigaAM-v3 · RU (int8)", language ru. The first recording downloads ~330 MB of
+recognizer "GigaAM-v4 · RU (int8)", language ru. The first recording downloads ~244 MB of
 pinned model weights into $HOME_DIR/speech-to-text/gigaam-ru (verified by SHA-256).
 
 Rollback: cp "$BACKUP/package.json" "$PROFILE_DIR/package.json" && cp "$BACKUP/cordis.patch.yml" "$PROFILE_DIR/cordis.patch.yml"
