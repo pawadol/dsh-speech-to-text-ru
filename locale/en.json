@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Russian speech recognition",
-    "description": "Transcribe Russian voice input locally with GigaAM-v3 (Whisper fallback); models download on first use"
+    "description": "Transcribe Russian and English voice input locally with GigaAM-v4 e2e CTC INT8 (Whisper fallback); models download on first use"
   }
 }
