@@ -1,23 +1,23 @@
 {
-  "$comment": "Pinned local Russian ASR assets for dsh-speech-to-text-ru. Every file is revision-pinned on Hugging Face, and the Host verifies size and SHA-256 before using it. Models are downloaded into dataRoot on first preparation; nothing is bundled with the plugin. Only INT8 assets are pinned today; request precision \"fp32\" only after adding verified entries here. Files land in <dataRoot>/models/gigaam-v3/ (as model.onnx + tokens.txt), <dataRoot>/models/whisper-small/ and <dataRoot>/models/silero/.",
+  "$comment": "Pinned local Russian and English ASR assets for dsh-speech-to-text-ru. Every file is revision-pinned on Hugging Face, and the Host verifies size and SHA-256 before using it. Models are downloaded into dataRoot on first preparation; nothing is bundled with the plugin. Only INT8 assets are pinned today; request precision \"fp32\" only after adding verified entries here. Files land in <dataRoot>/models/gigaam-v4/ (as model.int8.onnx + tokens.txt), <dataRoot>/models/whisper-small/ and <dataRoot>/models/silero/.",
   "providers": {
     "gigaam-ctc": {
-      "directory": "gigaam-v3",
+      "directory": "gigaam-v4",
       "kind": "nemo-ctc",
-      "description": "GigaAM-v3 e2e CTC (Russian, English) exported to ONNX for sherpa-onnx NeMo CTC.",
+      "description": "GigaAM-v4 e2e CTC INT8 (Russian and English, punctuation and capitalization) exported to ONNX for sherpa-onnx NeMo CTC.",
       "precisions": {
         "int8": {
           "model": {
-            "name": "model.onnx",
-            "url": "https://huggingface.co/Smirnov75/GigaAM-v3-sherpa-onnx/resolve/6888903da215c7735f51101d939f3bfa679fb2b8/gigaam_v3_e2e_ctc_int8.onnx",
-            "bytes": 319869121,
-            "sha256": "0aacb41f70f0f5aaac4b45dd430337b9e16b180f22c72af04db8516e7609c3c0"
+            "name": "model.int8.onnx",
+            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/d39e2a200f596315acef7003d246b65a73e9a327/ctc-e2e/model.int8.onnx",
+            "bytes": 242080937,
+            "sha256": "0f61ec8ca69517cb68e24531c5000053b80ab84cf7071cc294571edfae493462"
           },
           "tokens": {
             "name": "tokens.txt",
-            "url": "https://huggingface.co/Smirnov75/GigaAM-v3-sherpa-onnx/resolve/6888903da215c7735f51101d939f3bfa679fb2b8/gigaam_v3_e2e_ctc_tokens.txt",
-            "bytes": 2006,
-            "sha256": "f8eb9b115e2748db9c40a5897cae11dd0678cc0b40fd7e25f8c43b3bf28715e4"
+            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/d39e2a200f596315acef7003d246b65a73e9a327/ctc-e2e/tokens.txt",
+            "bytes": 843,
+            "sha256": "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e"
           }
         }
       }
