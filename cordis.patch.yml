@@ -22,9 +22,11 @@
         dataRoot: !!js dshHomePath('speech-to-text', 'gigaam-ru')
 
 # 2) Make the Russian recognizer the default selection for the voice service.
-#    This layer wins over the voice-input bundle's `sensevoice-local` default (it is
-#    applied later), but a user's own profile patch can still override it.
+#    This layer wins over the voice-input bundle's `auto` default (it is applied
+#    later), but a user's own profile patch can still override it. Keep the
+#    shipped automatic fallback order so selecting `auto` remains valid.
 - id: speech-to-text
   config:
     defaultProvider: gigaam-ru
+    autoOrder: [deepseek-asr, sensevoice-local]
     language: ru

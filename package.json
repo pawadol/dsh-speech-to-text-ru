@@ -1,6 +1,6 @@
 {
   "name": "dsh-speech-to-text-ru",
-  "description": "Local Russian and English speech-to-text provider for DeepSeek Harness voice input (GigaAM-v4 e2e CTC INT8, Whisper fallback) — локальное распознавание речи",
+  "description": "Локальное распознавание русской и английской речи для голосового ввода DeepSeek Harness (GigaAM-v4 e2e CTC INT8, резервный вариант — Whisper) — офлайн, CPU",
   "version": "0.2.0",
   "icon": "./icon.svg",
   "type": "module",
@@ -26,7 +26,7 @@
     "runtime/assets.json",
     "cordis.patch.yml",
     "README.md",
-    "README.ru.md"
+    "README.en.md"
   ],
   "keywords": [
     "dsh",

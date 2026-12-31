@@ -100,7 +100,7 @@ test("package contract", async () => {
 	// The only npm dependency is the pinned native runtime; everything else is Node builtins.
 	assert.deepEqual(manifest.dependencies, { "sherpa-onnx-node": "1.13.8" });
 	assert.deepEqual(manifest.peerDependencies ?? {}, {});
-	assert.match(manifest.description, /Russian/);
+	assert.match(manifest.description, /Локальное распознавание/);
 	assert.ok(manifest.keywords.includes("russian"));
 	assert.ok(manifest.keywords.includes("speech-to-text"));
 	assert.ok(manifest.keywords.includes("dsh-bundle"));
@@ -171,19 +171,19 @@ test("packaged bundle patch selects the Russian provider", async () => {
 	assert.match(patch, /name: 'dsh-speech-to-text-ru'/);
 	assert.doesNotMatch(patch, /name:\s+\S*\//);
 	assert.match(patch, /dataRoot: !!js dshHomePath\('speech-to-text', 'gigaam-ru'\)/);
-	assert.match(patch, /- id: speech-to-text\n  config:\n    defaultProvider: gigaam-ru\n    language: ru/);
+	assert.match(patch, /- id: speech-to-text\n  config:\n    defaultProvider: gigaam-ru\n    autoOrder: \[deepseek-asr, sensevoice-local\]\n    language: ru/);
 });
 
 test("README documents distribution", async () => {
 	const readme = await readFile(join(root, "README.md"), "utf8");
 	for (const needle of [
-		"## Distribution",
+		"## Распространение",
 		"npm publish --access public",
 		"dsh plugin --profile desktop add",
 		"github:pawadol/dsh-speech-to-text-ru",
 		"0.4.0-rc.1",
-		"244 MB",
-		"not** bundled"
+		"244 МБ",
+		"не входят"
 	]) assert.ok(readme.includes(needle), `README must document ${needle}`);
 });
 
