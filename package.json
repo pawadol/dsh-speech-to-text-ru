@@ -1,7 +1,7 @@
 {
   "name": "dsh-speech-to-text-ru",
-  "description": "Локальное распознавание русской и английской речи для голосового ввода DeepSeek Harness (GigaAM-v4 e2e CTC INT8, резервный вариант — Whisper) — офлайн, CPU",
-  "version": "1.0.0",
+  "description": "Локальное распознавание русской и английской речи для голосового ввода DeepSeek Harness (GigaAM-v4 e2e CTC: INT8, INT4, FP16, FP32) — офлайн, CPU",
+  "version": "1.1.0",
   "icon": "./icon.svg",
   "type": "module",
   "main": "lib/index.js",
@@ -39,7 +39,10 @@
     "russian",
     "gigaam",
     "gigaam-v4",
-    "whisper",
+    "ctc",
+    "int4",
+    "fp16",
+    "fp32",
     "sherpa-onnx",
     "распознавание речи"
   ],

@@ -77,7 +77,7 @@ const gigaamConfig = {
 test("package contract", async () => {
 	const manifest = await readJson("package.json");
 	assert.equal(manifest.name, "dsh-speech-to-text-ru");
-	assert.equal(manifest.version, "1.0.0");
+	assert.equal(manifest.version, "1.1.0");
 	assert.equal(manifest.type, "module");
 	assert.equal(manifest.main, "lib/index.js");
 	assert.equal(manifest.license, "MIT");
@@ -220,7 +220,7 @@ test("configuration normalization", () => {
 
 	const custom = normalizeConfig({
 		providerId: "gigaam-ru-test",
-		engine: "whisper",
+		engine: "gigaam-ctc",
 		dataRoot: "/tmp/dsh-ru",
 		modelDirectory: "/models",
 		vadModelPath: "/vad/silero.onnx",
@@ -233,7 +233,7 @@ test("configuration normalization", () => {
 		maxPending: 2
 	});
 	assert.equal(custom.providerId, "gigaam-ru-test");
-	assert.equal(custom.engine, "whisper");
+	assert.equal(custom.engine, "gigaam-ctc");
 	assert.equal(custom.modelDirectory, "/models");
 	assert.equal(custom.vadModelPath, "/vad/silero.onnx");
 	assert.equal(custom.precision, "fp32");
@@ -247,7 +247,10 @@ test("configuration normalization", () => {
 	assert.throws(() => normalizeConfig({ dataRoot: "relative" }), /paths must be absolute/);
 	assert.throws(() => normalizeConfig({ dataRoot: "/tmp/x", modelDirectory: "rel" }), /paths must be absolute/);
 	assert.throws(() => normalizeConfig({ dataRoot: "/tmp/x", engine: "sensevoice" }), /invalid engine/);
-	assert.throws(() => normalizeConfig({ dataRoot: "/tmp/x", precision: "int4" }), /invalid precision/);
+	for (const precision of ["int8", "int4", "fp16", "fp32"]) {
+		assert.equal(normalizeConfig({ dataRoot: "/tmp/x", precision }).precision, precision);
+	}
+	assert.throws(() => normalizeConfig({ dataRoot: "/tmp/x", precision: "fp64" }), /invalid precision/);
 	assert.throws(() => normalizeConfig({ dataRoot: "/tmp/x", modelOrigins: [] }), /invalid modelOrigins/);
 	assert.throws(() => normalizeConfig({ dataRoot: "/tmp/x", modelOrigin: "ftp://example.com" }), /invalid modelOrigin/);
 	assert.throws(() => normalizeConfig({ dataRoot: "/tmp/x", threads: 0 }), /invalid threads/);
@@ -285,8 +288,8 @@ test("provider registration against a mock Host context", async (t) => {
 	assert.deepEqual(entry.info.languages, ["ru", "en", "auto"]);
 	assert.deepEqual(entry.info.downloadSources, ["https://huggingface.co", "https://hf-mirror.com"]);
 	assert.deepEqual(entry.info.setupEstimate, {
-		recommendedDiskBytes: 800 * 1024 * 1024,
-		expectedMemoryBytes: 1200 * 1024 * 1024,
+		recommendedDiskBytes: 1200 * 1024 * 1024,
+		expectedMemoryBytes: 1500 * 1024 * 1024,
 		minimumMinutes: 1,
 		maximumMinutes: 10
 	});
@@ -297,11 +300,11 @@ test("provider registration against a mock Host context", async (t) => {
 	assert.equal(entry.preparation.snapshot().phase, "unprepared");
 	await disposers[0]();
 
-	apply(makeContext(), { dataRoot, engine: "whisper" });
-	const whisper = registrations.at(-1);
-	assert.equal(whisper.info.name, "Whisper Small · RU (int8)");
-	assert.deepEqual(whisper.info.languages, ["ru", "en", "auto"]);
-	await waitFor(() => whisper.preparation.snapshot().steps[0].status === "complete");
+	apply(makeContext(), { dataRoot, precision: "fp32" });
+	const fp32 = registrations.at(-1);
+	assert.equal(fp32.info.name, "GigaAM-v4 · RU (fp32)");
+	assert.deepEqual(fp32.info.languages, ["ru", "en", "auto"]);
+	await waitFor(() => fp32.preparation.snapshot().steps[0].status === "complete");
 	await disposers.at(-1)();
 
 	assert.throws(() => apply(makeContext(), { dataRoot: "relative" }), /paths must be absolute/);
@@ -311,13 +314,12 @@ test("pinned assets manifest", async () => {
 	const assets = await readJson("runtime/assets.json");
 	const hex = /^[a-f0-9]{64}$/;
 	const pinned = /^https:\/\/huggingface\.co\/[^/]+\/[^/]+\/resolve\/[a-f0-9]{40}\/.+$/;
-	for (const kind of ["gigaam-ctc", "whisper"]) {
+	assert.deepEqual(Object.keys(assets.providers), ["gigaam-ctc"]);
+	for (const kind of ["gigaam-ctc"]) {
 		const engine = assets.providers[kind];
 		assert.ok(engine, `missing engine ${kind}`);
 		assert.ok(engine.directory.length > 0);
 		for (const [role, asset] of Object.entries(engine.precisions.int8)) {
-			// GigaAM keeps its upstream INT8 filename; Whisper keeps upstream names too.
-			if (kind === "whisper") assert.equal(asset.name, asset.url.split("/").at(-1), `${kind}.${role} name must match URL`);
 			assert.match(asset.url, pinned, `${kind}.${role} must be revision-pinned`);
 			assert.ok(Number.isSafeInteger(asset.bytes) && asset.bytes > 0);
 			assert.match(asset.sha256, hex);
@@ -330,9 +332,22 @@ test("pinned assets manifest", async () => {
 	assert.equal(assets.providers["gigaam-ctc"].precisions.int8.tokens.bytes, 843);
 	assert.equal(assets.providers["gigaam-ctc"].precisions.int8.model.sha256, "0f61ec8ca69517cb68e24531c5000053b80ab84cf7071cc294571edfae493462");
 	assert.equal(assets.providers["gigaam-ctc"].precisions.int8.tokens.sha256, "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e");
-	assert.equal(assets.providers.whisper.precisions.int8.encoder.bytes, 112442483);
-	assert.equal(assets.providers.whisper.precisions.int8.decoder.bytes, 262226114);
-	assert.equal(assets.providers.whisper.precisions.int8.tokens.bytes, 816730);
+	assert.deepEqual(Object.keys(assets.providers["gigaam-ctc"].precisions), ["int8", "int4", "fp16", "fp32"]);
+	const variants = {
+		int4: ["model.int4.onnx", 151972923, "35670961667f8cd01a02a07245384225d993e86591688b37d2c2a722c92db220"],
+		fp16: ["model.fp16.onnx", 487691905, "4471c8b3b0c4001e3b566d3383a5e8c15bd4695ae1d7477296815a7aaeebb420"],
+		fp32: ["model.onnx", 951667986, "54813114c35d0ad889629b972b2dfd1837b41ddaf845fb69b5e75eba9f0d90e8"]
+	};
+	for (const [precision, [name, bytes, sha256]] of Object.entries(variants)) {
+		const selected = assets.providers["gigaam-ctc"].precisions[precision];
+		assert.deepEqual(Object.keys(selected), ["model", "tokens"]);
+		assert.equal(selected.model.name, name);
+		assert.equal(selected.model.bytes, bytes);
+		assert.equal(selected.model.sha256, sha256);
+		assert.equal(selected.tokens.name, "tokens.txt");
+		assert.equal(selected.tokens.bytes, 843);
+		for (const asset of Object.values(selected)) assert.match(asset.url, pinned);
+	}
 	assert.equal(assets.vad.bytes, 1807522);
 	assert.equal(assets.vad.sha256, "a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28");
 	assert.doesNotMatch(JSON.stringify(assets), /TODO|REPLACE|PLACEHOLDER/i);
@@ -341,16 +356,10 @@ test("pinned assets manifest", async () => {
 test("language policy is Russian-first and engine aware", () => {
 	assert.deepEqual(languages, ["ru", "en", "auto"]);
 	assert.deepEqual(languagesForEngine("gigaam-ctc"), ["ru", "en", "auto"]);
-	assert.deepEqual(languagesForEngine("whisper"), ["ru", "en", "auto"]);
 	assert.throws(() => languagesForEngine("sensevoice"), /Unsupported local speech engine/);
 	// GigaAM NeMo CTC has no language option; every advertised hint is accepted and ignored.
 	for (const language of languages) assert.equal(mapLanguage("gigaam-ctc", language), "");
-	// Whisper auto-detection is the empty language; the literal "auto" is fatal in sherpa-onnx.
-	assert.equal(mapLanguage("whisper", "auto"), "");
-	assert.equal(mapLanguage("whisper", "ru"), "ru");
-	assert.equal(mapLanguage("whisper", "en"), "en");
 	assert.throws(() => mapLanguage("gigaam-ctc", "zh"), SpeechInputError);
-	assert.throws(() => mapLanguage("whisper", "zh"), SpeechInputError);
 	assert.throws(() => mapLanguage("sensevoice", "ru"), /Unsupported local speech engine/);
 });
 
@@ -369,24 +378,8 @@ test("worker config parsing", () => {
 		vad: "/models/silero_vad.onnx",
 		model: "/models/model.onnx"
 	});
-	const whisper = normalizeWorkerConfig({
-		...gigaamConfig,
-		engine: "whisper",
-		threads: 4,
-		segmentSeconds: 12,
-		vadThreshold: .7,
-		encoder: "/models/encoder.onnx",
-		decoder: "/models/decoder.onnx"
-	});
-	assert.equal(whisper.threads, 4);
-	assert.equal(whisper.segmentSeconds, 12);
-	assert.equal(whisper.vadThreshold, .7);
-	assert.equal(whisper.encoder, "/models/encoder.onnx");
-	assert.equal(whisper.decoder, "/models/decoder.onnx");
-	assert.equal(whisper.model, void 0);
 	assert.throws(() => normalizeWorkerConfig({ ...gigaamConfig, engine: "sensevoice" }), /Unsupported local speech engine/);
 	assert.throws(() => normalizeWorkerConfig({ ...gigaamConfig, model: "" }), /missing model/);
-	assert.throws(() => normalizeWorkerConfig({ engine: "whisper", tokens: "t", vad: "v" }), /missing encoder/);
 	assert.throws(() => normalizeWorkerConfig({ ...gigaamConfig, threads: 0 }), /invalid threads/);
 	assert.throws(() => normalizeWorkerConfig({ ...gigaamConfig, vadThreshold: 2 }), /invalid vadThreshold/);
 	assert.throws(() => normalizeWorkerConfig({ ...gigaamConfig, segmentSeconds: 0 }), /invalid segmentSeconds/);
@@ -401,36 +394,8 @@ test("native recognizer configuration", () => {
 	assert.equal(gigaam.modelConfig.numThreads, 2);
 	assert.equal(gigaam.modelConfig.provider, "cpu");
 	assert.equal(gigaam.modelConfig.debug, 0);
-	assert.equal(gigaam.modelConfig.whisper, void 0);
-	const whisper = buildNativeConfig(normalizeWorkerConfig({
-		...gigaamConfig,
-		engine: "whisper",
-		encoder: "/models/encoder.onnx",
-		decoder: "/models/decoder.onnx"
-	}), "ru");
-	assert.deepEqual(whisper.modelConfig.whisper, {
-		encoder: "/models/encoder.onnx",
-		decoder: "/models/decoder.onnx",
-		language: "ru",
-		task: "transcribe",
-		tailPaddings: -1
-	});
-	assert.equal(whisper.modelConfig.nemoCtc, void 0);
-	assert.deepEqual(whisper.featConfig, { sampleRate: 16000, featureDim: 80 });
-	assert.equal(buildNativeConfig(normalizeWorkerConfig({
-		...gigaamConfig,
-		engine: "whisper",
-		encoder: "e",
-		decoder: "d"
-	})).modelConfig.whisper.language, "");
 	// Defensive: the literal "auto" is fatal in sherpa-onnx and must never be forwarded.
 	assert.throws(() => buildNativeConfig(normalizeWorkerConfig(gigaamConfig), "auto"), SpeechInputError);
-	assert.throws(() => buildNativeConfig(normalizeWorkerConfig({
-		...gigaamConfig,
-		engine: "whisper",
-		encoder: "e",
-		decoder: "d"
-	}), "auto"), SpeechInputError);
 });
 
 test("decode length guard protects the native process", () => {

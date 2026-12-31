@@ -3,7 +3,7 @@
 #
 #   scripts/install.sh                                   # installs from GitHub (default)
 #   scripts/install.sh --spec .                          # from this checkout (dev/local)
-#   scripts/install.sh --spec ./dsh-speech-to-text-ru-0.2.0.tgz
+#   scripts/install.sh --spec ./dsh-speech-to-text-ru-1.1.0.tgz
 #
 # The script does, in order (this order matters for DSH bundle precedence):
 #   1. enable the shipped "Voice input" bundle  -> gives the speechToText service + mic UI

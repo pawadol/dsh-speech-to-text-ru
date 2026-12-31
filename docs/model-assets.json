@@ -1,6 +1,6 @@
 {
-  "schema": "machine-readable asset facts for dsh-speech-to-text-ru 1.0.0",
-  "verifiedAt": "2026-12-30",
+  "schema": "machine-readable asset facts for dsh-speech-to-text-ru 1.1.0",
+  "verifiedAt": "2026-12-31",
   "runtime": {
     "package": "sherpa-onnx-node",
     "version": "1.13.8",
@@ -12,20 +12,47 @@
   },
   "provider": "gigaam-ru",
   "engine": "nemo-ctc",
-  "modelFamily": "GigaAM-v4 e2e CTC INT8",
+  "modelFamily": "GigaAM-v4 e2e CTC",
   "repo": "ai-babai/gigaam-v4-onnx",
-  "revision": "d39e2a200f596315acef7003d246b65a73e9a327",
-  "model": {
-    "file": "model.int8.onnx",
-    "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/d39e2a200f596315acef7003d246b65a73e9a327/ctc-e2e/model.int8.onnx",
-    "bytes": 242080937,
-    "sha256": "0f61ec8ca69517cb68e24531c5000053b80ab84cf7071cc294571edfae493462",
-    "quantized": "int8",
-    "head": "e2e"
+  "revision": "b383b237364db47ff2e0682cde51be5396c97b7b",
+  "variants": {
+    "int8": {
+      "file": "model.int8.onnx",
+      "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.int8.onnx",
+      "bytes": 242080937,
+      "sha256": "0f61ec8ca69517cb68e24531c5000053b80ab84cf7071cc294571edfae493462",
+      "quantized": "int8",
+      "head": "e2e"
+    },
+    "int4": {
+      "file": "model.int4.onnx",
+      "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.int4.onnx",
+      "bytes": 151972923,
+      "sha256": "35670961667f8cd01a02a07245384225d993e86591688b37d2c2a722c92db220",
+      "quantized": "int4",
+      "head": "e2e"
+    },
+    "fp16": {
+      "file": "model.fp16.onnx",
+      "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.fp16.onnx",
+      "bytes": 487691905,
+      "sha256": "4471c8b3b0c4001e3b566d3383a5e8c15bd4695ae1d7477296815a7aaeebb420",
+      "storage": "fp16",
+      "compute": "fp32",
+      "head": "e2e"
+    },
+    "fp32": {
+      "file": "model.onnx",
+      "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.onnx",
+      "bytes": 951667986,
+      "sha256": "54813114c35d0ad889629b972b2dfd1837b41ddaf845fb69b5e75eba9f0d90e8",
+      "quantized": "fp32",
+      "head": "e2e"
+    }
   },
   "tokens": {
     "file": "tokens.txt",
-    "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/d39e2a200f596315acef7003d246b65a73e9a327/ctc-e2e/tokens.txt",
+    "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/tokens.txt",
     "bytes": 843,
     "sha256": "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e",
     "classes": 146,
@@ -69,19 +96,10 @@
     "workerVadInferenceSeconds": 0.8518604,
     "rtf": 0.06800324180690878,
     "text": "Ничьих, не требуя похвал, Счастлив уж я надеждый сладкой, Что дева с трепетом любви Посмотрит, может быть, украдкой, На песни грешные мои. У лукоморья дуб зелёный",
-    "note": "Functional smoke test only; no corpus WER or broad performance claim."
-  },
-  "fallback": {
-    "provider": "whisper-small-multilingual",
-    "engine": "whisper",
-    "repo": "csukuangfj/sherpa-onnx-whisper-small",
-    "revision": "8f3c18b358db4d1f2fc1eae49d75cd20989e4309",
-    "featConfig": { "sampleRate": 16000, "featureDim": 80 },
-    "autoLanguage": "",
-    "warning": "Never forward the literal auto to Whisper; map it to an empty string."
+    "note": "Functional INT8 smoke test only; no corpus WER or broad performance claim. Other variants require separate native validation."
   },
   "downloads": {
     "recommendedTotalBytes": 243889302,
-    "note": "GigaAM INT8 model + tokens + Silero VAD; approximately 244 MB decimal."
+    "note": "Default INT8 model + tokens + Silero VAD; approximately 244 MB decimal. Select another variant with precision."
   }
 }

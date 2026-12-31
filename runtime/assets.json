@@ -1,50 +1,65 @@
 {
-  "$comment": "Pinned local Russian and English ASR assets for dsh-speech-to-text-ru. Every file is revision-pinned on Hugging Face, and the Host verifies size and SHA-256 before using it. Models are downloaded into dataRoot on first preparation; nothing is bundled with the plugin. Only INT8 assets are pinned today; request precision \"fp32\" only after adding verified entries here. Files land in <dataRoot>/models/gigaam-v4/ (as model.int8.onnx + tokens.txt), <dataRoot>/models/whisper-small/ and <dataRoot>/models/silero/.",
+  "$comment": "Pinned local Russian and English ASR assets for dsh-speech-to-text-ru. Every file is revision-pinned on Hugging Face, and the Host verifies size and SHA-256 before using it. Models are downloaded into dataRoot on first preparation; nothing is bundled with the plugin. The GigaAM-v4 CTC E2E family supports INT8, INT4, FP16 storage and FP32. Files land in <dataRoot>/models/gigaam-v4/ and <dataRoot>/models/silero/.",
   "providers": {
     "gigaam-ctc": {
       "directory": "gigaam-v4",
       "kind": "nemo-ctc",
-      "description": "GigaAM-v4 e2e CTC INT8 (Russian and English, punctuation and capitalization) exported to ONNX for sherpa-onnx NeMo CTC.",
+      "description": "GigaAM-v4 e2e CTC in INT8, INT4, FP16 storage or FP32 (Russian and English, punctuation and capitalization) exported to ONNX for sherpa-onnx NeMo CTC.",
       "precisions": {
         "int8": {
           "model": {
             "name": "model.int8.onnx",
-            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/d39e2a200f596315acef7003d246b65a73e9a327/ctc-e2e/model.int8.onnx",
+            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.int8.onnx",
             "bytes": 242080937,
             "sha256": "0f61ec8ca69517cb68e24531c5000053b80ab84cf7071cc294571edfae493462"
           },
           "tokens": {
             "name": "tokens.txt",
-            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/d39e2a200f596315acef7003d246b65a73e9a327/ctc-e2e/tokens.txt",
+            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/tokens.txt",
             "bytes": 843,
             "sha256": "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e"
           }
-        }
-      }
-    },
-    "whisper": {
-      "directory": "whisper-small",
-      "kind": "whisper",
-      "description": "Whisper Small INT8 ONNX from the sherpa-onnx model zoo; used as the multilingual fallback engine.",
-      "precisions": {
-        "int8": {
-          "encoder": {
-            "name": "small-encoder.int8.onnx",
-            "url": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small/resolve/8f3c18b358db4d1f2fc1eae49d75cd20989e4309/small-encoder.int8.onnx",
-            "bytes": 112442483,
-            "sha256": "4cbe7b22fa9026b843b60a68640c747de05bafb1a11b57edc0e66c232d9f33a9"
-          },
-          "decoder": {
-            "name": "small-decoder.int8.onnx",
-            "url": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small/resolve/8f3c18b358db4d1f2fc1eae49d75cd20989e4309/small-decoder.int8.onnx",
-            "bytes": 262226114,
-            "sha256": "acad50b5c782696e91b55914cc5ab4f756f1532f76e22aa6fc615f39fb69a8ee"
+        },
+        "int4": {
+          "model": {
+            "name": "model.int4.onnx",
+            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.int4.onnx",
+            "bytes": 151972923,
+            "sha256": "35670961667f8cd01a02a07245384225d993e86591688b37d2c2a722c92db220"
           },
           "tokens": {
-            "name": "small-tokens.txt",
-            "url": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small/resolve/8f3c18b358db4d1f2fc1eae49d75cd20989e4309/small-tokens.txt",
-            "bytes": 816730,
-            "sha256": "b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126"
+            "name": "tokens.txt",
+            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/tokens.txt",
+            "bytes": 843,
+            "sha256": "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e"
+          }
+        },
+        "fp16": {
+          "model": {
+            "name": "model.fp16.onnx",
+            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.fp16.onnx",
+            "bytes": 487691905,
+            "sha256": "4471c8b3b0c4001e3b566d3383a5e8c15bd4695ae1d7477296815a7aaeebb420"
+          },
+          "tokens": {
+            "name": "tokens.txt",
+            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/tokens.txt",
+            "bytes": 843,
+            "sha256": "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e"
+          }
+        },
+        "fp32": {
+          "model": {
+            "name": "model.onnx",
+            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.onnx",
+            "bytes": 951667986,
+            "sha256": "54813114c35d0ad889629b972b2dfd1837b41ddaf845fb69b5e75eba9f0d90e8"
+          },
+          "tokens": {
+            "name": "tokens.txt",
+            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/tokens.txt",
+            "bytes": 843,
+            "sha256": "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e"
           }
         }
       }
