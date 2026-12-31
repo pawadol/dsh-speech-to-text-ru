@@ -77,7 +77,7 @@ const gigaamConfig = {
 test("package contract", async () => {
 	const manifest = await readJson("package.json");
 	assert.equal(manifest.name, "dsh-speech-to-text-ru");
-	assert.equal(manifest.version, "0.2.0");
+	assert.equal(manifest.version, "1.0.0");
 	assert.equal(manifest.type, "module");
 	assert.equal(manifest.main, "lib/index.js");
 	assert.equal(manifest.license, "MIT");

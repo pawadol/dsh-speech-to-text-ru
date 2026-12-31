@@ -43,7 +43,7 @@ The provider row is inserted by `cordis.patch.yml`; it must be composed after th
 |---|---|
 | Local checkout | `dsh plugin --profile desktop add /path/to/checkout` |
 | GitHub fork | `dsh plugin --profile desktop add github:pawadol/dsh-speech-to-text-ru` |
-| Release tarball | `dsh plugin --profile desktop add ./dsh-speech-to-text-ru-0.2.0.tgz` |
+| Release tarball | `dsh plugin --profile desktop add ./dsh-speech-to-text-ru-1.0.0.tgz` |
 | npm registry | `dsh plugin --profile desktop add dsh-speech-to-text-ru` after publication |
 
 Model weights are **not** bundled: the pinned GigaAM-v4 INT8 weights, tokens and Silero VAD — about **244 MB** together — are downloaded once at first preparation and verified against their SHA-256 hashes.
@@ -52,7 +52,7 @@ Maintainers can publish with:
 
 ```bash
 npm publish --access public
-gh release create v0.2.0 --generate-notes dsh-speech-to-text-ru-0.2.0.tgz
+gh release create v1.0.0 --generate-notes dsh-speech-to-text-ru-1.0.0.tgz
 ```
 
 ## First use

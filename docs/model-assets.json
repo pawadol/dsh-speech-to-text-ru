@@ -1,5 +1,5 @@
 {
-  "schema": "machine-readable asset facts for dsh-speech-to-text-ru 0.2.0",
+  "schema": "machine-readable asset facts for dsh-speech-to-text-ru 1.0.0",
   "verifiedAt": "2026-12-30",
   "runtime": {
     "package": "sherpa-onnx-node",

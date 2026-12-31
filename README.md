@@ -43,7 +43,7 @@
 |---|---|
 | Локальный клон | `dsh plugin --profile desktop add /path/to/checkout` |
 | Форк на GitHub | `dsh plugin --profile desktop add github:pawadol/dsh-speech-to-text-ru` |
-| Архив релиза | `dsh plugin --profile desktop add ./dsh-speech-to-text-ru-0.2.0.tgz` |
+| Архив релиза | `dsh plugin --profile desktop add ./dsh-speech-to-text-ru-1.0.0.tgz` |
 | npm | `dsh plugin --profile desktop add dsh-speech-to-text-ru` после публикации |
 
 Веса модели **не входят** в пакет: закреплённые GigaAM-v4 INT8, токены и Silero VAD — около **244 МБ** — скачиваются один раз при подготовке и проверяются по SHA-256.
@@ -52,7 +52,7 @@
 
 ```bash
 npm publish --access public
-gh release create v0.2.0 --generate-notes dsh-speech-to-text-ru-0.2.0.tgz
+gh release create v1.0.0 --generate-notes dsh-speech-to-text-ru-1.0.0.tgz
 ```
 
 ## Первый запуск
