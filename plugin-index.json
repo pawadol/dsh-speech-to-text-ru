@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "title": {
+    "en": "pawadol plugins",
+    "ru": "Плагины pawadol"
+  },
+  "plugins": [
+    {
+      "name": "dsh-speech-to-text-ru",
+      "title": {
+        "en": "Russian speech to text",
+        "ru": "Распознавание русской речи"
+      },
+      "description": {
+        "en": "Offline GigaAM and TinyASR speech recognition bundles for DeepSeek Harness.",
+        "ru": "Офлайн-пакеты распознавания речи GigaAM и TinyASR для DeepSeek Harness."
+      },
+      "icon": "icon.svg",
+      "author": "ALmAZ",
+      "homepage": "https://github.com/pawadol/dsh-speech-to-text-ru#readme",
+      "repository": {
+        "url": "https://github.com/pawadol/dsh-speech-to-text-ru"
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1798726473,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/pawadol/dsh-speech-to-text-ru",
+            "commit": "c49edb0fd06ba68aa6ac7f888404b92fa38f77c9"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1"
+          }
+        },
+        {
+          "version": "1.1.0",
+          "publishTimestamp": 1798759002,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/pawadol/dsh-speech-to-text-ru",
+            "commit": "721c7852a52d2ea6a0be1d11f5376f98a5b71b1c"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1"
+          }
+        },
+        {
+          "version": "1.3.0",
+          "publishTimestamp": 1798835132,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/pawadol/dsh-speech-to-text-ru",
+            "commit": "886168ca40d197be98977dab8cc4af9fba59dffb"
+          },
+          "engines": {
+            "dsh": "^0.4.0-rc.1"
+          }
+        }
+      ]
+    }
+  ]
+}
