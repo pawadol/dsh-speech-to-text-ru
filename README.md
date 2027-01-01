@@ -1,19 +1,20 @@
 # dsh-speech-to-text-ru
 
-**Локальное распознавание русской и английской речи для голосового ввода [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).**
+**Локальное распознавание речи для голосового ввода [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).**
 
-Этот форк обновляет исходный `almaziphone/dsh-speech-to-text-ru` до **GigaAM-v4 e2e CTC**. Плагин использует путь `sherpa-onnx` NeMo CTC с 64 mel bins, пунктуацией, заглавными буквами и нормализацией чисел. Доступны четыре варианта весов: **INT8, INT4, FP16 storage и FP32**. Аудио обрабатывается локально и никуда не отправляется.
+Этот форк обновляет исходный `almaziphone/dsh-speech-to-text-ru` до трёх офлайн GigaAM-движков с одним вариантом весов **q8**: GigaAM-v4 e2e CTC, GigaAM-v4 e2e RNN-T и GigaAM-Multilingual-v2 e2e RNN-T, и добавляет локальный **TinyASR INT4** через native CLI. GigaAM использует `sherpa-onnx` с 64 mel bins; TinyASR использует собственный TZF runtime. Аудио обрабатывается локально и никуда не отправляется.
 
 ## Что внутри
 
 | | |
 |---|---|
-| Модель | GigaAM-v4 **e2e CTC**, русский и английский |
-| Варианты | `int8` (по умолчанию), `int4`, `fp16`, `fp32` |
-| Рантайм | `sherpa-onnx-node` 1.13.8, CPU, NeMo CTC |
-| Загрузка по умолчанию | 242,1 МБ модель + 843 Б токены + 1,8 МБ Silero VAD — около **244 МБ** |
-| Целостность | Закреплены ревизия Hugging Face, размер и SHA-256 |
-| Языки | `ru`, `en`, `auto`; отдельного языкового кондиционирования у CTC-экспорта нет |
+| Модели | `gigaam-ctc`, `gigaam-v4-rnnt`, `gigaam-multilingual-v2`, `tinyasr` |
+| Вариант весов | GigaAM: только `q8`; TinyASR: `int4` (TZF) |
+| Рантайм | GigaAM: `sherpa-onnx-node` 1.13.8; TinyASR: локальный `tinyasr-cli`, CPU |
+| Native pipeline | NeMo CTC/transducer для GigaAM; отдельный `tinyasr-cli` с собственным Silero VAD для TinyASR |
+| Загрузка CTC | 242,1 МБ модель + 843 Б токены + 1,8 МБ Silero VAD — около **244 МБ** |
+| Целостность | Закреплены ревизия Hugging Face, размер и SHA-256 каждого файла |
+| Языки | GigaAM v4: `ru`, `en`, `auto`; Multilingual-v2: 21 язык и `auto`; TinyASR: `ru`, `en`, `uk`, `auto`, `auto-uk` |
 | Приватность | Офлайн-инференс, без API-ключей и телеметрии |
 | Платформы | Там, где DSH и нативный `sherpa-onnx` поддерживают платформу |
 
@@ -22,7 +23,9 @@
 - **DeepSeek Harness 0.4.0-rc.1**; в манифесте объявлено `engines.dsh: ^0.4.0-rc.1`.
 - Node.js 20 или новее для независимой разработки.
 - Закреплённая зависимость `sherpa-onnx-node` или рантайм, встроенный в DSH.
-- Сеть для первого скачивания модели; дальше распознавание работает офлайн.
+- Сеть для первого скачивания GigaAM-модели; дальше распознавание работает офлайн.
+- Для TinyASR нужны локальные `tinyasr-cli`, INT4 TZF-модель и Silero VAD; пакет их не скачивает и не включает.
+- TinyASR и его модели имеют лицензию GPL-3.0-or-later; Silero VAD — MIT.
 
 ## Установка
 
@@ -34,9 +37,13 @@
    ```
 
    Для установки с GitHub используется `github:pawadol/dsh-speech-to-text-ru`.
-3. Откройте **Settings → Voice input** и выберите **GigaAM-v4 · RU (int8)**, если он ещё не выбран.
+3. Откройте **Settings → Voice input** и выберите один из четырёх провайдеров:
+   **GigaAM-v4 CTC · RU/EN (q8)**, **GigaAM-v4 RNN-T · RU/EN (q8)** или
+   **GigaAM Multilingual-v2 RNN-T · 21 languages (q8)**, **TinyASR · RU/EN/UK (INT4)**.
 
 Строка провайдера добавляется через `cordis.patch.yml` и должна быть применена после бандла голосового ввода. Порядок автоматического fallback сохранён: `autoOrder: [deepseek-asr, sensevoice-local]`.
+
+Плагин регистрирует **три GigaAM-провайдера и один TinyASR-провайдер** в списке голосового ввода. При стандартной конфигурации их ID — `gigaam-ru`, `gigaam-ru-rnnt`, `gigaam-multilingual-v2` и `tinyasr-ru-int4`. Каждый провайдер имеет собственный кэш; выбор одного не загружает другие модели. TinyASR не меняет `defaultProvider` и `autoOrder` сервиса.
 
 ## Распространение
 
@@ -44,42 +51,69 @@
 |---|---|
 | Локальный клон | `dsh plugin --profile desktop add /path/to/checkout` |
 | Форк на GitHub | `dsh plugin --profile desktop add github:pawadol/dsh-speech-to-text-ru` |
-| Архив релиза | `dsh plugin --profile desktop add ./dsh-speech-to-text-ru-1.1.0.tgz` |
+| Архив релиза | `dsh plugin --profile desktop add ./dsh-speech-to-text-ru-1.3.0.tgz` |
 | npm | `dsh plugin --profile desktop add dsh-speech-to-text-ru` после публикации |
 
-Веса модели **не входят** в пакет: закреплённые GigaAM-v4 CTC, токены и Silero VAD скачиваются один раз при подготовке и проверяются по SHA-256. По умолчанию скачивается около **244 МБ**; FP32 требует около **954 МБ**.
+Веса GigaAM **не входят** в пакет: закреплённые ONNX-файлы, токены и Silero VAD скачиваются один раз при подготовке и проверяются по SHA-256. Для CTC по умолчанию скачивается около **244 МБ**; RNN-T имеют собственные более крупные кэши. TinyASR binary, TZF-модель и VAD также **не входят** в пакет: укажите их локальные абсолютные пути в строке `tinyasr-speech-to-text`. Размеры и хеши локальных TinyASR-ассетов перечислены в `docs/model-assets.json`.
 
 Публикация:
 
 ```bash
 npm publish --access public
-gh release create v1.1.0 --generate-notes dsh-speech-to-text-ru-1.1.0.tgz
+gh release create v1.3.0 --generate-notes dsh-speech-to-text-ru-1.3.0.tgz
 ```
 
-## Модельные варианты
+## Модели и native pipeline
 
-Все файлы взяты из одной закреплённой ревизии `b383b237364db47ff2e0682cde51be5396c97b7b` репозитория [ai-babai/gigaam-v4-onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx). Токены общие для всех вариантов.
+Доступен только `precision: q8`. Для CTC используется `model.int8.onnx` через `nemoCtc`. Для обоих RNN-T используются отдельные `encoder.int8.onnx`, `decoder.onnx`, `joiner.onnx` и `tokens.txt` через `modelType: "nemo_transducer"` и `decodingMethod: "greedy_search"`.
 
-| `precision` | Файл | Размер | SHA-256 |
-|---|---|---:|---|
-| `int8` | `model.int8.onnx` | 242 080 937 Б | `0f61ec8ca69517cb68e24531c5000053b80ab84cf7071cc294571edfae493462` |
-| `int4` | `model.int4.onnx` | 151 972 923 Б | `35670961667f8cd01a02a07245384225d993e86591688b37d2c2a722c92db220` |
-| `fp16` | `model.fp16.onnx` | 487 691 905 Б | `4471c8b3b0c4001e3b566d3383a5e8c15bd4695ae1d7477296815a7aaeebb420` |
-| `fp32` | `model.onnx` | 951 667 986 Б | `54813114c35d0ad889629b972b2dfd1837b41ddaf845fb69b5e75eba9f0d90e8` |
+| Engine | Исходная модель | Пinned ONNX-экспорт |
+|---|---|---|
+| `gigaam-ctc` | `ai-sage/GigaAM-v4` | `ai-babai/gigaam-v4-onnx`, revision `b383b237364db47ff2e0682cde51be5396c97b7b` |
+| `gigaam-v4-rnnt` | `ai-sage/GigaAM-v4`, `rnnt` | `csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28`, revision `963201ca6ea635f0c37efa8b1d1ab62f9b47cdb1` |
+| `gigaam-multilingual-v2` | `ai-sage/GigaAM-Multilingual-v2`, `rnnt` | `mercxry/sherpa-onnx-gigaam-multilingual-v2-e2e-int8`, revision `9a5fe011966fc4a9292e800bd00522a9ebb75de0` |
 
-FP16 — это storage-вариант: upstream преобразует выбранные тензоры в FP32 для CPU-инференса. Выбор `precision` не меняет формат аудио, языки или native frontend.
+Official `ai-sage` ветки `rnnt` содержат PyTorch/Safetensors checkpoints, поэтому плагин использует pinned ONNX-конверсии, а не пытается загрузить PyTorch weights напрямую. Полные размеры и SHA-256 — в [docs/model-assets.json](docs/model-assets.json).
+
+## TinyASR INT4
+
+TinyASR — отдельный provider `tinyasr-ru-int4`, который не использует `sherpa-onnx` и внешнюю VAD-сегментацию GigaAM. Адаптер проверяет canonical 16 kHz mono PCM16 WAV, один раз распаковывает локальные `.gz` модели в `cacheDir` и запускает `tinyasr-cli` с ограничением вывода, таймаутом и отменой.
+
+```yaml
+- id: tinyasr-speech-to-text
+  config:
+    providerId: tinyasr-ru-int4
+    engine: tinyasr
+    precision: int4
+    binary: /absolute/path/to/tinyasr-cli
+    model: /absolute/path/to/tinyasr.tzf.gz
+    vad: /absolute/path/to/silero_vad.onnx.gz
+    cacheDir: /absolute/path/to/tinyasr-cache
+```
+
+В этом локальном fork patch по умолчанию указывает Windows-пути текущего `C:/Users/AI/tinyasr` checkout; для другой машины переопределите `binary`, `model`, `vad`. Если профиль уже содержит override той же строки, его `config` заменяет конфигурацию пакета целиком, поэтому в override нужно указать все нужные `binary`, `model`, `vad` и, при необходимости, `cacheDir`. Модели и бинарники не входят в npm-архив; TinyASR и модели имеют GPL-3.0-or-later.
+
+Поддерживаются `ru`, `en`, `uk`, `auto` (по умолчанию `ru,en`) и `auto-uk` (добавляет `uk`). TinyASR сам выполняет VAD внутри native runtime.
 
 ## Первый запуск
 
 Кэш по умолчанию — `~/.dsh/speech-to-text/gigaam-ru/`:
 
 ```text
-models/gigaam-v4/model.int8.onnx    242 080 937 Б   # для int8
-models/gigaam-v4/tokens.txt             843 Б
-models/silero/silero_vad.onnx     1 807 522 Б
+models/gigaam-v4/model.int8.onnx             242 080 937 Б
+models/gigaam-v4/tokens.txt                      843 Б
+models/gigaam-v4-rnnt/encoder.int8.onnx      240 077 125 Б
+models/gigaam-v4-rnnt/decoder.onnx             4 600 143 Б
+models/gigaam-v4-rnnt/joiner.onnx              2 712 927 Б
+models/gigaam-v4-rnnt/tokens.txt                 9 982 Б
+models/gigaam-multilingual-v2/encoder.int8.onnx 777 709 751 Б
+models/gigaam-multilingual-v2/decoder.onnx       8 442 683 Б
+models/gigaam-multilingual-v2/joiner.onnx        6 895 150 Б
+models/gigaam-multilingual-v2/tokens.txt        40 401 Б
+models/silero/silero_vad.onnx                 1 807 522 Б
 ```
 
-Для другого `precision` вместо `model.int8.onnx` используется соответствующий файл из таблицы. Нажмите **Download and prepare** в настройках голосового ввода либо начните запись. Существующий кэш проверяется без скачивания.
+Выберите провайдера в списке и нажмите **Download and prepare** в настройках голосового ввода либо начните запись. Существующий кэш проверяется без скачивания.
 
 Для офлайн-установки скопируйте проверенный кэш или укажите абсолютные `modelDirectory` и `vadModelPath`. Параметр `modelOrigin` позволяет запретить другие источники и использовать только указанное зеркало.
 
@@ -90,8 +124,9 @@ models/silero/silero_vad.onnx     1 807 522 Б
 ```yaml
 - id: speech-to-text-gigaam
   config:
+    dataRoot: !!js dshHomePath('speech-to-text', 'gigaam-ru')
     threads: 2
-    precision: int8
+    precision: q8
     engine: gigaam-ctc
     idleTimeoutMs: 300000
     # modelDirectory: /absolute/path/to/models/gigaam-v4
@@ -101,9 +136,9 @@ models/silero/silero_vad.onnx     1 807 522 Б
 
 | Ключ | По умолчанию | Значение |
 |---|---|---|
-| `providerId` | `gigaam-ru` | Идентификатор провайдера |
-| `engine` | `gigaam-ctc` | Единственный поддерживаемый движок |
-| `precision` | `int8` | `int8`, `int4`, `fp16` или `fp32` |
+| `providerId` | `gigaam-ru` | Базовый ID CTC-провайдера; остальные имеют фиксированные ID |
+| `engine` | `gigaam-ctc` | Исходный двигатель базовой конфигурации; в списке регистрируются все три engine |
+| `precision` | `q8` | Единственный поддерживаемый вариант; `int8` принят как совместимый alias |
 | `threads` | `2` | Потоки CPU |
 | `dataRoot` | `~/.dsh/speech-to-text/gigaam-ru` | Корень кэша моделей |
 | `segmentSeconds` | `30` | Максимальная длительность сегмента Silero VAD |
@@ -114,19 +149,16 @@ models/silero/silero_vad.onnx     1 807 522 Б
 
 ## Движок и языки
 
-- **`gigaam-ctc`** — GigaAM-v4 e2e CTC через `nemoCtc` и `featureDim: 64`. Поддерживаются русский и английский, пунктуация и заглавные буквы. Подсказки языка нужны для совместимости селектора, но не передаются модели: у этого экспорта нет языкового кондиционирования.
-- Параметр `precision` выбирает веса, а не отдельный движок. Все варианты используют один и тот же offline CTC pipeline и общий `tokens.txt`.
+- **`gigaam-ctc`** — GigaAM-v4 e2e CTC через `nemoCtc` и `featureDim: 64`. Поддерживаются русский и английский, пунктуация и заглавные буквы.
+- **`gigaam-v4-rnnt`** — GigaAM-v4 e2e RNN-T с теми же RU/EN языками через отдельные transducer graphs.
+- **`gigaam-multilingual-v2`** — GigaAM-Multilingual-v2 e2e RNN-T для 21 языка и автоматического режима. Языковое conditioning зафиксировано в encoder как `auto`; подсказки селектора проверяются, но native-модели не передаются.
+- **`tinyasr`** — локальный `tinyasr-cli` с INT4 TZF-моделью. Языковые подсказки передаются в `--lang` как один код или список `ru,en[,uk]`.
+
+Для v4 unsupported language hints отклоняются до native inference. Multilingual-v2 принимает только свои 21 кода и `auto`.
 
 ## Проверка
 
-На Windows x64 с Node 26.14.0 и `sherpa-onnx-node` 1.13.8 модель INT8 скачана, SHA-256 проверен. Русская запись длиной 11,29 с дала:
-
-```text
-Ничьих, не требуя похвал, Счастлив уж я надеждый сладкой, Что дева с трепетом любви
-Посмотрит, может быть, украдкой, На песни грешные мои. У лукоморья дуб зелёный
-```
-
-Прямое декодирование заняло 0,768 с; полный pipeline worker + Silero VAD — 0,852 с. Это функциональный smoke-тест INT8, а не corpus WER-бенчмарк. Для остальных вариантов манифест содержит закреплённые размеры и SHA-256; их native-инференс нужно проверять отдельно на целевой платформе. Подробности — в [docs/asr-validation.md](docs/asr-validation.md) и [docs/model-assets.json](docs/model-assets.json).
+Smoke-тесты не скачивают модели и не загружают нативный addon; они проверяют конфигурации GigaAM и TinyASR, registrations, language policy и manifest. На Windows x64 с `sherpa-onnx-node` 1.13.8 все три q8 engine прошли native load/decode на одной русской записи. Локальный TinyASR CLI также прошёл адаптерный smoke на синтетическом WAV: exit 0, `audioSeconds: 1`, `inferenceSeconds: 0.331`; это не accuracy benchmark. Подробности — в [docs/asr-validation.md](docs/asr-validation.md).
 
 ## Разработка
 
@@ -134,17 +166,19 @@ models/silero/silero_vad.onnx     1 807 522 Б
 npm install
 node --test test/smoke.test.mjs
 npm pack
-node scripts/transcribe.mjs --wav samples/16k.wav --model-dir ~/.dsh/speech-to-text/gigaam-ru/models --precision int8 --json
+node scripts/transcribe.mjs --wav samples/16k.wav --model-dir ~/.dsh/speech-to-text/gigaam-ru/models --precision q8 --json
+node scripts/transcribe.mjs --wav samples/16k.wav --model-dir ~/.dsh/speech-to-text/gigaam-ru/models --engine gigaam-v4-rnnt --precision q8 --json
 ```
 
-Smoke-тесты не скачивают модели и не загружают нативный addon. Для реального инференса нужны закреплённые ассеты.
+Для реального инференса нужны закреплённые ассеты и canonical 16 kHz mono PCM16 WAV.
 
 ## Благодарности и лицензии
 
 - Исходный провайдер: [almaziphone/dsh-speech-to-text-ru](https://github.com/almaziphone/dsh-speech-to-text-ru), MIT.
-- GigaAM-v4: SaluteDevices / Sber, MIT; исходные веса — [ai-sage/GigaAM-v4](https://huggingface.co/ai-sage/GigaAM-v4).
-- ONNX-экспорт: [ai-babai/gigaam-v4-onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx), ревизия `b383b237364db47ff2e0682cde51be5396c97b7b`.
+- GigaAM: SaluteDevices / Sber, MIT; исходные модели — [ai-sage/GigaAM-v4](https://huggingface.co/ai-sage/GigaAM-v4) и [ai-sage/GigaAM-Multilingual-v2](https://huggingface.co/ai-sage/GigaAM-Multilingual-v2).
+- ONNX-экспорты: [ai-babai/gigaam-v4-onnx](https://huggingface.co/ai-babai/gigaam-v4-onnx), [csukuangfj RNN-T export](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28) и [mercxry Multilingual-v2 export](https://huggingface.co/mercxry/sherpa-onnx-gigaam-multilingual-v2-e2e-int8).
 - `sherpa-onnx`: Apache-2.0; Silero VAD: MIT.
+- TinyASR: [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr), GPL-3.0-or-later; native binary и модели являются внешними локальными ассетами и не включены в пакет.
 - Этот форк: MIT, см. [LICENSE](LICENSE).
 
 Английская документация: [README.en.md](README.en.md).

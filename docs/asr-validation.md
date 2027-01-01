@@ -1,23 +1,22 @@
-# GigaAM-v4 CTC E2E validation
+# GigaAM q8 and TinyASR INT4 native validation
 
-**Verdict: use `GigaAM-v4 e2e CTC` as the direct replacement for the previous GigaAM-v3 CTC engine.** It keeps the same `nemoCtc` loader, requires `featureDim: 64` and uses the matching v4 tokens file. The release supports INT8 (default), INT4, FP16 storage and FP32 through `precision`.
+For GigaAM, only the **q8** asset set is exposed. CTC uses `nemoCtc`; both RNN-T engines use the standard offline NeMo transducer layout with separate `encoder`, `decoder` and `joiner` graphs. TinyASR INT4 is a separate local CLI runtime and does not use these ONNX graphs.
 
-The original functional validation was performed on 2026-12-30 on Windows x64 with Node 26.14.0 and `sherpa-onnx-node` 1.13.8. The release asset manifest uses upstream revision `b383b237364db47ff2e0682cde51be5396c97b7b`; its INT8 file has the same verified hash as the earlier `d39e2a200f596315acef7003d246b65a73e9a327` snapshot.
+## 1. Runtime and pinned assets
 
-## 1. Runtime and assets
+Runtime: `sherpa-onnx-node` 1.13.8, CPU, 16 kHz mono PCM16 input and `featureDim: 64`.
 
-| File | Bytes | SHA-256 |
-|---|---:|---|
-| `model.int8.onnx` | 242 080 937 | `0f61ec8ca69517cb68e24531c5000053b80ab84cf7071cc294571edfae493462` |
-| `model.int4.onnx` | 151 972 923 | `35670961667f8cd01a02a07245384225d993e86591688b37d2c2a722c92db220` |
-| `model.fp16.onnx` | 487 691 905 | `4471c8b3b0c4001e3b566d3383a5e8c15bd4695ae1d7477296815a7aaeebb420` |
-| `model.onnx` | 951 667 986 | `54813114c35d0ad889629b972b2dfd1837b41ddaf845fb69b5e75eba9f0d90e8` |
-| `tokens.txt` | 843 | `c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e` |
-| `silero_vad.onnx` | 1 807 522 | `a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28` |
+| Engine | Native layout | Pinned ONNX source |
+|---|---|---|
+| `gigaam-ctc` | `nemoCtc` + `tokens.txt` | `ai-babai/gigaam-v4-onnx`, revision `b383b237364db47ff2e0682cde51be5396c97b7b` |
+| `gigaam-v4-rnnt` | `transducer` + `modelType: "nemo_transducer"` | `csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28`, revision `963201ca6ea635f0c37efa8b1d1ab62f9b47cdb1` |
+| `gigaam-multilingual-v2` | `transducer` + `modelType: "nemo_transducer"` | `mercxry/sherpa-onnx-gigaam-multilingual-v2-e2e-int8`, revision `9a5fe011966fc4a9292e800bd00522a9ebb75de0` |
 
-Model and tokens come from `ai-babai/gigaam-v4-onnx`, directory `ctc-e2e`. The release pins all four files to revision `b383b237364db47ff2e0682cde51be5396c97b7b`; sizes and hashes are recorded in `runtime/assets.json` and `docs/model-assets.json`.
+Every file is pinned by commit, byte size and SHA-256 in `runtime/assets.json`; the same facts are indexed in `docs/model-assets.json`. The official `ai-sage` `rnnt` branches are PyTorch checkpoints, so these ONNX conversions are intentional and revision-pinned.
 
-## 2. Native configuration
+## 2. Native configurations
+
+CTC:
 
 ```js
 const recognizer = new sherpa.OfflineRecognizer({
@@ -32,52 +31,117 @@ const recognizer = new sherpa.OfflineRecognizer({
 });
 ```
 
-For `int4`, `fp16` or `fp32`, replace only the model filename with `model.int4.onnx`, `model.fp16.onnx` or `model.onnx`. The e2e head provides punctuation, capitalization and number formatting. The model supports Russian and English but has no language-conditioning field in the NeMo CTC configuration. FP16 is a storage format; upstream casts it to FP32 for CPU inference.
+RNN-T (both `gigaam-v4-rnnt` and `gigaam-multilingual-v2`):
+
+```js
+const recognizer = new sherpa.OfflineRecognizer({
+  featConfig: { sampleRate: 16000, featureDim: 64 },
+  modelConfig: {
+    transducer: {
+      encoder: '<models>/<engine-directory>/encoder.int8.onnx',
+      decoder: '<models>/<engine-directory>/decoder.onnx',
+      joiner: '<models>/<engine-directory>/joiner.onnx'
+    },
+    tokens: '<models>/<engine-directory>/tokens.txt',
+    numThreads: 2,
+    provider: 'cpu',
+    modelType: 'nemo_transducer',
+    debug: 0
+  },
+  decodingMethod: 'greedy_search'
+});
+```
+
+No `modelingUnit` or `bpeVocab` is required for greedy search. The `advance.onnx` + SentencePiece layout used by some other ONNX packages is not directly compatible with this Node API and is not used by the manifest.
 
 ## 3. Functional inference
 
-Test input: the public Russian `example.wav` from `csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28`, 11.29 seconds, 16 kHz mono PCM16.
+Test input: public Russian `example.wav` from the pinned `csukuangfj` v4 export, 11.29 seconds, 16 kHz mono PCM16.
 
-| Path | Result |
+| Engine | Result |
 |---|---|
-| Direct `OfflineRecognizer` decode | 0.768 s, RTF 0.068 |
-| Full worker + Silero VAD | 0.852 s |
-| Model load in the direct test | 3.447 s |
+| `gigaam-ctc` | Native load and decode passed; direct decode about 0.70–0.77 s in this run |
+| `gigaam-v4-rnnt` | Native load and decode passed through separate transducer graphs; direct decode about 0.77–0.83 s in this run |
+| `gigaam-multilingual-v2` | Native load and decode passed through separate transducer graphs; direct decode about 2.3 s in this run |
 
-Both paths returned:
+CTC returned:
 
 ```text
 Ничьих, не требуя похвал, Счастлив уж я надеждый сладкой, Что дева с трепетом любви Посмотрит, может быть, украдкой, На песни грешные мои. У лукоморья дуб зелёный
 ```
 
-This demonstrates model loading, native decoding, WAV handling and VAD integration for INT8. It is not a corpus accuracy benchmark; no WER claim is made. INT4, FP16 and FP32 still need native functional checks on each target platform.
+The v4 RNN-T export returned the same Russian content without the e2e punctuation marks:
+
+```text
+Ничьих не требуя похвал, Счастлив уж я надежды сладкой, Что дева с трепетом любви Посмотрит, может быть, украдкой На песни грешные мои У лукоморья дуб зелёный
+```
+
+The Multilingual-v2 export returned:
+
+```text
+Ничьих не требуя похвал, Счастлив уж я надеждой сладкой, Что дева с трепетом любви Посмотрит, может быть, украдкой На песни грешные мои У лукоморья дуб зелёный
+```
+
+These are functional smoke tests, not corpus WER or broad performance benchmarks.
 
 ## 4. Safety invariants
 
 - Never decode fewer than 160 samples; the native runtime can abort on too-short input.
-- Keep the input canonical 16 kHz mono PCM16 WAV.
-- Keep the provider language hints within `ru`, `en`, `auto`; GigaAM CTC does not forward them to the native model.
-- Keep model and tokens from the same pinned revision.
-- Verify size and SHA-256 before using managed cache files.
+- Keep input canonical 16 kHz mono PCM16 WAV.
+- Validate language hints per engine: v4 accepts `ru`, `en`, `auto`; Multilingual-v2 accepts its 21 language codes and `auto`.
+- Do not forward a native language hint: the pinned exports have no native conditioning input, and Multilingual-v2 has `auto` baked into its encoder.
+- Keep model files and tokens from the same pinned export; verify size and SHA-256 before using managed cache files.
 
 ## 5. Reproduce
 
 ```bash
 npm install
+node --test test/smoke.test.mjs
 node scripts/transcribe.mjs \
   --wav /path/to/example.wav \
   --model-dir /path/to/models \
   --engine gigaam-ctc \
-  --precision int8 \
+  --precision q8 \
   --threads 2 \
   --json
-node --test test/smoke.test.mjs
+node scripts/transcribe.mjs \
+  --wav /path/to/example.wav \
+  --model-dir /path/to/models \
+  --engine gigaam-v4-rnnt \
+  --precision q8 \
+  --threads 2 \
+  --json
 ```
 
-The expected cache layout is `models/gigaam-v4/<selected-model>`, `models/gigaam-v4/tokens.txt` and `models/silero/silero_vad.onnx`.
+The expected cache layout is `models/gigaam-v4/`, `models/gigaam-v4-rnnt/`, `models/gigaam-multilingual-v2/` and `models/silero/`.
 
 ## 6. Remaining limits
 
-- Only one Russian functional sample was run for INT8; English, long dictation and the other precision variants still need separate evaluation.
+- Only one Russian functional sample was run for the three q8 paths; English, long dictation and other platforms still need separate evaluation.
+- Multilingual-v2 still needs language-specific evaluation; automatic mode is not a translation feature.
 - Punctuation and capitalization are model output, not a guarantee of correctness.
-- Performance numbers are specific to this Windows machine and should not be generalized to other platforms or weight variants.
+- Performance numbers are specific to this Windows machine and should not be generalized to other platforms.
+
+## 7. TinyASR INT4 local CLI
+
+The TinyASR provider uses an external native executable, an INT4 TZF model and Silero VAD. These files are not packed into `dsh-speech-to-text-ru`; TinyASR and its models are GPL-3.0-or-later, while Silero VAD is MIT.
+
+The adapter accepts canonical 16 kHz mono PCM16 WAV, decompresses `.gz` assets once into `cacheDir`, and invokes:
+
+```text
+tinyasr-cli --model <cache>/model-tinyasr.tzf --vad <cache>/vad-silero_vad.onnx \
+  --wav <recording.wav> --lang ru --threads 4 --beam 4
+```
+
+Hashing and the gunzip pipeline use the fused cancellation/timeout signal. Cache names are prefixed with `model`, `vad` or `para`, so equal source basenames in different directories cannot alias. A sidecar `.meta.json` ties each plain file to the source `.gz` SHA-256 and stores the plain size and SHA-256; a missing, stale or corrupt cache entry is rebuilt instead of trusted by existence alone.
+
+On the local Windows x64 machine the adapter smoke test used `tinyasr-cli.exe` with `tinyasr.tzf.gz` and `silero_vad.onnx.gz`. A one-second synthetic WAV returned exit 0 with `text: ""`, `audioSeconds: 1` and `inferenceSeconds: 0.331`. This verifies model/VAD loading, process execution and JSON parsing; it is not a real-speech accuracy benchmark.
+
+The compressed local assets were verified as follows:
+
+| Asset | Bytes | SHA-256 |
+|---|---:|---|
+| `tinyasr.tzf.gz` | 33,400,935 | `5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53` |
+| `silero_vad.onnx.gz` | 1,936,861 | `4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13` |
+
+TinyASR performs VAD internally; do not apply the GigaAM worker's outer VAD segmentation to this path. Supported hints are `ru`, `en`, `uk`, `auto` and `auto-uk`; `auto` defaults to `ru,en` and `auto-uk` adds `uk`.

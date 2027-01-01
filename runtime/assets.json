@@ -1,12 +1,17 @@
 {
-  "$comment": "Pinned local Russian and English ASR assets for dsh-speech-to-text-ru. Every file is revision-pinned on Hugging Face, and the Host verifies size and SHA-256 before using it. Models are downloaded into dataRoot on first preparation; nothing is bundled with the plugin. The GigaAM-v4 CTC E2E family supports INT8, INT4, FP16 storage and FP32. Files land in <dataRoot>/models/gigaam-v4/ and <dataRoot>/models/silero/.",
+  "$comment": "Pinned local GigaAM ASR assets for dsh-speech-to-text-ru. Every file is revision-pinned and the Host verifies size and SHA-256 before use. Only q8 (the upstream INT8 encoder with FP32 decoder/joiner where applicable) is exposed. Models are downloaded into dataRoot on first preparation; nothing is bundled with the plugin. Files land in <dataRoot>/models/<engine-directory>/ and <dataRoot>/models/silero/. The official ai-sage revision=\"rnnt\" branches are PyTorch checkpoints; the ONNX repositories below are pinned conversions, not moving branches. TinyASR INT4 is external and configured through binary/model/vad, not through this download manifest.",
   "providers": {
     "gigaam-ctc": {
       "directory": "gigaam-v4",
       "kind": "nemo-ctc",
-      "description": "GigaAM-v4 e2e CTC in INT8, INT4, FP16 storage or FP32 (Russian and English, punctuation and capitalization) exported to ONNX for sherpa-onnx NeMo CTC.",
+      "description": "GigaAM-v4 e2e CTC q8 (Russian and English, punctuation and capitalization) for sherpa-onnx NeMo CTC.",
+      "source": {
+        "model": "ai-sage/GigaAM-v4",
+        "onnxRepository": "ai-babai/gigaam-v4-onnx",
+        "onnxRevision": "b383b237364db47ff2e0682cde51be5396c97b7b"
+      },
       "precisions": {
-        "int8": {
+        "q8": {
           "model": {
             "name": "model.int8.onnx",
             "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.int8.onnx",
@@ -19,47 +24,85 @@
             "bytes": 843,
             "sha256": "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e"
           }
-        },
-        "int4": {
-          "model": {
-            "name": "model.int4.onnx",
-            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.int4.onnx",
-            "bytes": 151972923,
-            "sha256": "35670961667f8cd01a02a07245384225d993e86591688b37d2c2a722c92db220"
+        }
+      }
+    },
+    "gigaam-v4-rnnt": {
+      "directory": "gigaam-v4-rnnt",
+      "kind": "nemo-transducer",
+      "description": "GigaAM-v4 e2e RNN-T q8 (Russian and English) exported as separate encoder, decoder and joiner graphs for sherpa-onnx.",
+      "source": {
+        "model": "ai-sage/GigaAM-v4",
+        "revision": "rnnt",
+        "commit": "9fe3ebf50c9e0cce5eed60d546938632238b6a96",
+        "onnxRepository": "csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28",
+        "onnxRevision": "963201ca6ea635f0c37efa8b1d1ab62f9b47cdb1"
+      },
+      "precisions": {
+        "q8": {
+          "encoder": {
+            "name": "encoder.int8.onnx",
+            "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/resolve/963201ca6ea635f0c37efa8b1d1ab62f9b47cdb1/encoder.int8.onnx",
+            "bytes": 240077125,
+            "sha256": "fb46dc31e87e4984dae9a2505dceb2cb9bf7b45dc12992dd09425dc0a773ce9d"
+          },
+          "decoder": {
+            "name": "decoder.onnx",
+            "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/resolve/963201ca6ea635f0c37efa8b1d1ab62f9b47cdb1/decoder.onnx",
+            "bytes": 4600143,
+            "sha256": "af4b2b18119edd8886f7f1707e425fdf6d33b04fecee10694946c097b75073d2"
+          },
+          "joiner": {
+            "name": "joiner.onnx",
+            "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/resolve/963201ca6ea635f0c37efa8b1d1ab62f9b47cdb1/joiner.onnx",
+            "bytes": 2712927,
+            "sha256": "5dd00da87105cefba92ee239a04d6e1fdb8b22c3e8240223aa435da732828aee"
           },
           "tokens": {
             "name": "tokens.txt",
-            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/tokens.txt",
-            "bytes": 843,
-            "sha256": "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e"
+            "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/resolve/963201ca6ea635f0c37efa8b1d1ab62f9b47cdb1/tokens.txt",
+            "bytes": 9982,
+            "sha256": "4af4f59269ff664ea6a55838b12fa0cb5e07bd5e019202b4d38b3fbc9275e923"
           }
-        },
-        "fp16": {
-          "model": {
-            "name": "model.fp16.onnx",
-            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.fp16.onnx",
-            "bytes": 487691905,
-            "sha256": "4471c8b3b0c4001e3b566d3383a5e8c15bd4695ae1d7477296815a7aaeebb420"
+        }
+      }
+    },
+    "gigaam-multilingual-v2": {
+      "directory": "gigaam-multilingual-v2",
+      "kind": "nemo-transducer",
+      "description": "GigaAM-Multilingual-v2 e2e RNN-T q8 for sherpa-onnx, automatic language mode and 21 supported languages.",
+      "source": {
+        "model": "ai-sage/GigaAM-Multilingual-v2",
+        "revision": "rnnt",
+        "commit": "c21483b5e185ff32f6fb2e2c801f92f4e7fbfee8",
+        "onnxRepository": "mercxry/sherpa-onnx-gigaam-multilingual-v2-e2e-int8",
+        "onnxRevision": "9a5fe011966fc4a9292e800bd00522a9ebb75de0"
+      },
+      "precisions": {
+        "q8": {
+          "encoder": {
+            "name": "encoder.int8.onnx",
+            "url": "https://huggingface.co/mercxry/sherpa-onnx-gigaam-multilingual-v2-e2e-int8/resolve/9a5fe011966fc4a9292e800bd00522a9ebb75de0/encoder.int8.onnx",
+            "bytes": 777709751,
+            "sha256": "bc67832ad5d1a8ede9950e91227c6545bdea9d9f8fb3b1590280e8a674fdd912"
+          },
+          "decoder": {
+            "name": "decoder.onnx",
+            "url": "https://huggingface.co/mercxry/sherpa-onnx-gigaam-multilingual-v2-e2e-int8/resolve/9a5fe011966fc4a9292e800bd00522a9ebb75de0/decoder.onnx",
+            "bytes": 8442683,
+            "sha256": "0aa0e1987a497ba6c4350728128045bf1938470a61b182531bd6292b528226a7"
+          },
+          "joiner": {
+            "name": "joiner.onnx",
+            "url": "https://huggingface.co/mercxry/sherpa-onnx-gigaam-multilingual-v2-e2e-int8/resolve/9a5fe011966fc4a9292e800bd00522a9ebb75de0/joiner.onnx",
+            "bytes": 6895150,
+            "sha256": "e752fc91d782eccec993ce1e9fc8b3edc100cc3c0e0a1e796189ac6122fc4234"
           },
           "tokens": {
             "name": "tokens.txt",
-            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/tokens.txt",
-            "bytes": 843,
-            "sha256": "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e"
-          }
-        },
-        "fp32": {
-          "model": {
-            "name": "model.onnx",
-            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.onnx",
-            "bytes": 951667986,
-            "sha256": "54813114c35d0ad889629b972b2dfd1837b41ddaf845fb69b5e75eba9f0d90e8"
-          },
-          "tokens": {
-            "name": "tokens.txt",
-            "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/tokens.txt",
-            "bytes": 843,
-            "sha256": "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e"
+            "url": "https://huggingface.co/mercxry/sherpa-onnx-gigaam-multilingual-v2-e2e-int8/resolve/9a5fe011966fc4a9292e800bd00522a9ebb75de0/tokens.txt",
+            "bytes": 40401,
+            "sha256": "0d6873073f5ba056dcd2ecd57654f27ff84c2474c7b399b6d39a9dfecdf533f1"
           }
         }
       }

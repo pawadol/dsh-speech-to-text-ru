@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Russian speech recognition",
-    "description": "Transcribe Russian and English voice input locally with GigaAM-v4 e2e CTC in INT8, INT4, FP16 or FP32; models download on first use"
+    "description": "Transcribe voice input locally with GigaAM q8 or TinyASR INT4; GigaAM models download on first use, TinyASR uses local files"
   }
 }

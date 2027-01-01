@@ -1,62 +1,151 @@
 {
-  "schema": "machine-readable asset facts for dsh-speech-to-text-ru 1.1.0",
-  "verifiedAt": "2026-12-31",
+  "schema": "machine-readable asset facts for dsh-speech-to-text-ru 1.3.0",
+  "precision": "q8",
+  "providerIds": ["gigaam-ru", "gigaam-ru-rnnt", "gigaam-multilingual-v2"],
   "runtime": {
     "package": "sherpa-onnx-node",
     "version": "1.13.8",
-    "host": "Windows x64",
-    "node": "26.14.0",
     "sampleRate": 16000,
     "channels": 1,
-    "sampleFormat": "s16le PCM"
+    "sampleFormat": "s16le PCM",
+    "featureDim": 64
   },
-  "provider": "gigaam-ru",
-  "engine": "nemo-ctc",
-  "modelFamily": "GigaAM-v4 e2e CTC",
-  "repo": "ai-babai/gigaam-v4-onnx",
-  "revision": "b383b237364db47ff2e0682cde51be5396c97b7b",
-  "variants": {
-    "int8": {
-      "file": "model.int8.onnx",
-      "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.int8.onnx",
-      "bytes": 242080937,
-      "sha256": "0f61ec8ca69517cb68e24531c5000053b80ab84cf7071cc294571edfae493462",
-      "quantized": "int8",
-      "head": "e2e"
+  "providers": {
+    "gigaam-ctc": {
+      "kind": "nemo-ctc",
+      "directory": "gigaam-v4",
+      "languages": ["ru", "en", "auto"],
+      "source": {
+        "model": "ai-sage/GigaAM-v4",
+        "onnxRepository": "ai-babai/gigaam-v4-onnx",
+        "onnxRevision": "b383b237364db47ff2e0682cde51be5396c97b7b"
+      },
+      "assets": {
+        "model": {
+          "file": "model.int8.onnx",
+          "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.int8.onnx",
+          "bytes": 242080937,
+          "sha256": "0f61ec8ca69517cb68e24531c5000053b80ab84cf7071cc294571edfae493462"
+        },
+        "tokens": {
+          "file": "tokens.txt",
+          "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/tokens.txt",
+          "bytes": 843,
+          "sha256": "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e"
+        }
+      }
     },
-    "int4": {
-      "file": "model.int4.onnx",
-      "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.int4.onnx",
-      "bytes": 151972923,
-      "sha256": "35670961667f8cd01a02a07245384225d993e86591688b37d2c2a722c92db220",
-      "quantized": "int4",
-      "head": "e2e"
+    "gigaam-v4-rnnt": {
+      "kind": "nemo-transducer",
+      "directory": "gigaam-v4-rnnt",
+      "languages": ["ru", "en", "auto"],
+      "source": {
+        "model": "ai-sage/GigaAM-v4",
+        "revision": "rnnt",
+        "commit": "9fe3ebf50c9e0cce5eed60d546938632238b6a96",
+        "onnxRepository": "csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28",
+        "onnxRevision": "963201ca6ea635f0c37efa8b1d1ab62f9b47cdb1"
+      },
+      "assets": {
+        "encoder": {
+          "file": "encoder.int8.onnx",
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/resolve/963201ca6ea635f0c37efa8b1d1ab62f9b47cdb1/encoder.int8.onnx",
+          "bytes": 240077125,
+          "sha256": "fb46dc31e87e4984dae9a2505dceb2cb9bf7b45dc12992dd09425dc0a773ce9d"
+        },
+        "decoder": {
+          "file": "decoder.onnx",
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/resolve/963201ca6ea635f0c37efa8b1d1ab62f9b47cdb1/decoder.onnx",
+          "bytes": 4600143,
+          "sha256": "af4b2b18119edd8886f7f1707e425fdf6d33b04fecee10694946c097b75073d2"
+        },
+        "joiner": {
+          "file": "joiner.onnx",
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/resolve/963201ca6ea635f0c37efa8b1d1ab62f9b47cdb1/joiner.onnx",
+          "bytes": 2712927,
+          "sha256": "5dd00da87105cefba92ee239a04d6e1fdb8b22c3e8240223aa435da732828aee"
+        },
+        "tokens": {
+          "file": "tokens.txt",
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/resolve/963201ca6ea635f0c37efa8b1d1ab62f9b47cdb1/tokens.txt",
+          "bytes": 9982,
+          "sha256": "4af4f59269ff664ea6a55838b12fa0cb5e07bd5e019202b4d38b3fbc9275e923"
+        }
+      }
     },
-    "fp16": {
-      "file": "model.fp16.onnx",
-      "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.fp16.onnx",
-      "bytes": 487691905,
-      "sha256": "4471c8b3b0c4001e3b566d3383a5e8c15bd4695ae1d7477296815a7aaeebb420",
-      "storage": "fp16",
-      "compute": "fp32",
-      "head": "e2e"
-    },
-    "fp32": {
-      "file": "model.onnx",
-      "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/model.onnx",
-      "bytes": 951667986,
-      "sha256": "54813114c35d0ad889629b972b2dfd1837b41ddaf845fb69b5e75eba9f0d90e8",
-      "quantized": "fp32",
-      "head": "e2e"
+    "gigaam-multilingual-v2": {
+      "kind": "nemo-transducer",
+      "directory": "gigaam-multilingual-v2",
+      "languages": ["ru", "en", "auto", "kk", "ky", "uz", "be", "fr", "es", "ba", "ka", "hy", "ro", "tk", "az", "tg", "de", "it", "nl", "pl", "pt", "tt"],
+      "source": {
+        "model": "ai-sage/GigaAM-Multilingual-v2",
+        "revision": "rnnt",
+        "commit": "c21483b5e185ff32f6fb2e2c801f92f4e7fbfee8",
+        "onnxRepository": "mercxry/sherpa-onnx-gigaam-multilingual-v2-e2e-int8",
+        "onnxRevision": "9a5fe011966fc4a9292e800bd00522a9ebb75de0"
+      },
+      "assets": {
+        "encoder": {
+          "file": "encoder.int8.onnx",
+          "url": "https://huggingface.co/mercxry/sherpa-onnx-gigaam-multilingual-v2-e2e-int8/resolve/9a5fe011966fc4a9292e800bd00522a9ebb75de0/encoder.int8.onnx",
+          "bytes": 777709751,
+          "sha256": "bc67832ad5d1a8ede9950e91227c6545bdea9d9f8fb3b1590280e8a674fdd912"
+        },
+        "decoder": {
+          "file": "decoder.onnx",
+          "url": "https://huggingface.co/mercxry/sherpa-onnx-gigaam-multilingual-v2-e2e-int8/resolve/9a5fe011966fc4a9292e800bd00522a9ebb75de0/decoder.onnx",
+          "bytes": 8442683,
+          "sha256": "0aa0e1987a497ba6c4350728128045bf1938470a61b182531bd6292b528226a7"
+        },
+        "joiner": {
+          "file": "joiner.onnx",
+          "url": "https://huggingface.co/mercxry/sherpa-onnx-gigaam-multilingual-v2-e2e-int8/resolve/9a5fe011966fc4a9292e800bd00522a9ebb75de0/joiner.onnx",
+          "bytes": 6895150,
+          "sha256": "e752fc91d782eccec993ce1e9fc8b3edc100cc3c0e0a1e796189ac6122fc4234"
+        },
+        "tokens": {
+          "file": "tokens.txt",
+          "url": "https://huggingface.co/mercxry/sherpa-onnx-gigaam-multilingual-v2-e2e-int8/resolve/9a5fe011966fc4a9292e800bd00522a9ebb75de0/tokens.txt",
+          "bytes": 40401,
+          "sha256": "0d6873073f5ba056dcd2ecd57654f27ff84c2474c7b399b6d39a9dfecdf533f1"
+        }
+      }
     }
   },
-  "tokens": {
-    "file": "tokens.txt",
-    "url": "https://huggingface.co/ai-babai/gigaam-v4-onnx/resolve/b383b237364db47ff2e0682cde51be5396c97b7b/ctc-e2e/tokens.txt",
-    "bytes": 843,
-    "sha256": "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e",
-    "classes": 146,
-    "blankToken": 145
+  "tinyasr": {
+    "providerId": "tinyasr-ru-int4",
+    "kind": "tinyasr-cli",
+    "precision": "int4",
+    "external": true,
+    "source": "https://github.com/dkaraush/tinyasr",
+    "license": "GPL-3.0-or-later",
+    "languages": ["ru", "en", "uk", "auto", "auto-uk"],
+    "assets": {
+      "binary": {
+        "file": "tinyasr-cli",
+        "note": "External local native executable; not packed or downloaded"
+      },
+      "model": {
+        "file": "tinyasr.tzf.gz",
+        "bytes": 33400935,
+        "sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
+        "note": "External local INT4 model; not packed or downloaded"
+      },
+      "vad": {
+        "file": "silero_vad.onnx.gz",
+        "bytes": 1936861,
+        "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+        "note": "External local Silero VAD; not packed or downloaded; Silero VAD is MIT"
+      }
+    },
+    "cache": "The adapter decompresses .gz assets once into role-prefixed cacheDir names, verifies source/plain SHA-256 metadata, and passes the uncompressed paths to tinyasr-cli.",
+    "localVerification": {
+      "modelPlainBytes": 38257705,
+      "modelPlainSha256": "78ab8bfdf294829dcc804ec9403283bb9ce4e69483ea59812c49ea5934b7ee69",
+      "vadPlainBytes": 2204103,
+      "vadPlainSha256": "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31",
+      "note": "Hashes describe the local verified files, not assets shipped in this package."
+    }
   },
   "vad": {
     "file": "silero_vad.onnx",
@@ -65,41 +154,43 @@
     "sha256": "a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28",
     "revision": "fba88cd2e921609e7675c3aaf51e0b9b295da4bc"
   },
-  "languages": ["ru", "en"],
-  "languageSupport": {
-    "note": "The model supports Russian and English with punctuation and capitalization. The sherpa-onnx NeMo CTC config has no language-conditioning field, so provider hints are not forwarded.",
-    "autoLanguage": ""
-  },
-  "recommended": {
-    "threads": 2,
-    "sampleRate": 16000,
-    "provider": "cpu",
-    "decodingMethod": "greedy_search",
-    "featConfig": { "sampleRate": 16000, "featureDim": 64 },
-    "minSafeSamples": 160
-  },
-  "modelConfigSnippet": {
-    "modelConfig": {
-      "nemoCtc": { "model": "<models-dir>/gigaam-v4/model.int8.onnx" },
-      "tokens": "<models-dir>/gigaam-v4/tokens.txt",
+  "nativeConfig": {
+    "common": {
+      "featConfig": { "sampleRate": 16000, "featureDim": 64 },
       "numThreads": 2,
       "provider": "cpu",
       "debug": 0
     },
-    "featConfig": { "sampleRate": 16000, "featureDim": 64 }
+    "ctc": {
+      "modelConfig": {
+        "nemoCtc": { "model": "<models-dir>/gigaam-v4/model.int8.onnx" },
+        "tokens": "<models-dir>/gigaam-v4/tokens.txt"
+      }
+    },
+    "rnnt": {
+      "modelConfig": {
+        "transducer": {
+          "encoder": "<models-dir>/<engine-directory>/encoder.int8.onnx",
+          "decoder": "<models-dir>/<engine-directory>/decoder.onnx",
+          "joiner": "<models-dir>/<engine-directory>/joiner.onnx"
+        },
+        "tokens": "<models-dir>/<engine-directory>/tokens.txt",
+        "modelType": "nemo_transducer"
+      },
+      "decodingMethod": "greedy_search"
+    }
   },
-  "measured": {
-    "sample": "Russian public test WAV from csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28",
-    "audioSeconds": 11.29,
-    "loadMs": 3446.5886,
-    "directInferenceSeconds": 0.7677566,
-    "workerVadInferenceSeconds": 0.8518604,
-    "rtf": 0.06800324180690878,
-    "text": "Ничьих, не требуя похвал, Счастлив уж я надеждый сладкой, Что дева с трепетом любви Посмотрит, может быть, украдкой, На песни грешные мои. У лукоморья дуб зелёный",
-    "note": "Functional INT8 smoke test only; no corpus WER or broad performance claim. Other variants require separate native validation."
+  "languagePolicy": {
+    "note": "Selector hints are validated per engine but are not forwarded: the pinned exports have no native language-conditioning input. The Multilingual-v2 export has auto conditioning baked into its encoder.",
+    "autoLanguage": ""
+  },
+  "validation": {
+    "ctc": "Historical Windows x64 functional smoke test with sherpa-onnx-node 1.13.8; see docs/asr-validation.md.",
+    "rnnt": "Both q8 RNN-T exports passed native load and decode on the Russian example WAV; see docs/asr-validation.md.",
+    "note": "No corpus WER or broad performance claim is made."
   },
   "downloads": {
-    "recommendedTotalBytes": 243889302,
-    "note": "Default INT8 model + tokens + Silero VAD; approximately 244 MB decimal. Select another variant with precision."
+    "ctcTotalBytes": 243889302,
+    "note": "CTC model + tokens + Silero VAD; approximately 244 MB decimal. Each RNN-T provider downloads its own pinned asset set."
   }
 }

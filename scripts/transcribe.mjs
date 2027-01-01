@@ -8,12 +8,12 @@
  *
  * Options:
  *   --wav <path>        required, canonical 16 kHz mono PCM16 WAV
- *   --model-dir <path>  required, directory containing gigaam-v4/{selected-model,tokens.txt}
- *                       and silero/silero_vad.onnx (the provider cache layout)
- *   --engine <name>     gigaam-ctc (default; the only supported engine)
- *   --precision <name>  int8 (default), int4, fp16 or fp32
+ *   --model-dir <path>  required, directory containing the engine subdirectory and
+ *                       silero/silero_vad.onnx (the provider cache layout)
+ *   --engine <name>     gigaam-ctc (default), gigaam-v4-rnnt or gigaam-multilingual-v2
+ *   --precision <name>  q8 (default); int8 is accepted as a backwards-compatible alias
  *   --threads <n>       native threads (default 2)
- *   --language <code>   ru (default), en or auto (accepted; GigaAM has no language conditioning)
+ *   --language <code>   ru (default), en, auto or a Multilingual-v2 language code
  *   --json              print machine-readable JSON instead of the transcript
  */
 import { readFileSync } from 'node:fs'
@@ -21,6 +21,7 @@ import { join } from 'node:path'
 import { loadNativeModule } from '../lib/native.js'
 import { validateWave } from '../lib/wave.js'
 import { buildNativeConfig, canDecode } from '../lib/worker.js'
+import { mapLanguage } from '../lib/language.js'
 
 const args = process.argv.slice(2)
 const option = (name, fallback) => {
@@ -33,25 +34,39 @@ const flag = (name) => args.includes(`--${name}`)
 const wav = option('wav')
 const modelDir = option('model-dir')
 if (!wav || !modelDir) {
-  console.error('usage: node scripts/transcribe.mjs --wav <16k.wav> --model-dir <models-dir> [--engine gigaam-ctc] [--precision int8|int4|fp16|fp32] [--threads N] [--language ru|en|auto] [--json]')
+  console.error('usage: node scripts/transcribe.mjs --wav <16k.wav> --model-dir <models-dir> [--engine gigaam-ctc|gigaam-v4-rnnt|gigaam-multilingual-v2] [--precision q8] [--threads N] [--language ru|en|auto|...] [--json]')
   process.exit(2)
 }
 const engine = option('engine', 'gigaam-ctc')
-const precision = option('precision', 'int8')
+const precisionOption = option('precision', 'q8')
+const precision = precisionOption === 'int8' ? 'q8' : precisionOption
 const threads = Number(option('threads', '2'))
 const language = option('language', 'ru')
-const modelNames = {
-  int8: 'model.int8.onnx',
-  int4: 'model.int4.onnx',
-  fp16: 'model.fp16.onnx',
-  fp32: 'model.onnx',
+const directories = {
+  'gigaam-ctc': 'gigaam-v4',
+  'gigaam-v4-rnnt': 'gigaam-v4-rnnt',
+  'gigaam-multilingual-v2': 'gigaam-multilingual-v2',
 }
-if (engine !== 'gigaam-ctc' || !modelNames[precision]) {
+if (!directories[engine] || precision !== 'q8') {
   console.error(`unsupported engine or precision: ${engine}/${precision}`)
   process.exit(2)
 }
-const model = join(modelDir, 'gigaam-v4', modelNames[precision])
-const tokens = join(modelDir, 'gigaam-v4', 'tokens.txt')
+try {
+  mapLanguage(engine, language)
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error))
+  process.exit(2)
+}
+const modelRoot = join(modelDir, directories[engine])
+const tokens = join(modelRoot, 'tokens.txt')
+const config = { engine, threads, tokens }
+if (engine === 'gigaam-ctc') {
+  config.model = join(modelRoot, 'model.int8.onnx')
+} else {
+  config.encoder = join(modelRoot, 'encoder.int8.onnx')
+  config.decoder = join(modelRoot, 'decoder.onnx')
+  config.joiner = join(modelRoot, 'joiner.onnx')
+}
 
 const audio = readFileSync(wav)
 const audioSeconds = validateWave(audio, 600)
@@ -64,7 +79,7 @@ if (!canDecode(samples.length)) {
 
 const sherpa = loadNativeModule()
 const started = performance.now()
-const recognizer = new sherpa.OfflineRecognizer(buildNativeConfig({ engine, threads, model, tokens }))
+const recognizer = new sherpa.OfflineRecognizer(buildNativeConfig(config))
 const loadMs = performance.now() - started
 const decodeStart = performance.now()
 const stream = recognizer.createStream()

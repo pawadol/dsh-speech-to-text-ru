@@ -3,7 +3,7 @@
 #
 #   scripts/install.sh                                   # installs from GitHub (default)
 #   scripts/install.sh --spec .                          # from this checkout (dev/local)
-#   scripts/install.sh --spec ./dsh-speech-to-text-ru-1.1.0.tgz
+#   scripts/install.sh --spec ./dsh-speech-to-text-ru-1.2.0.tgz
 #
 # The script does, in order (this order matters for DSH bundle precedence):
 #   1. enable the shipped "Voice input" bundle  -> gives the speechToText service + mic UI
@@ -107,7 +107,7 @@ PY
 cat <<INFO
 
 Done. Refresh the DSH window (Cmd+R / Ctrl+R), then Settings -> Voice input:
-recognizer "GigaAM-v4 · RU (int8)", language ru. The first recording downloads ~244 MB of
+recognizer "GigaAM-v4 CTC · RU/EN (q8)", language ru. The first recording downloads ~244 MB of
 pinned model weights into $HOME_DIR/speech-to-text/gigaam-ru (verified by SHA-256).
 
 Rollback: cp "$BACKUP/package.json" "$PROFILE_DIR/package.json" && cp "$BACKUP/cordis.patch.yml" "$PROFILE_DIR/cordis.patch.yml"

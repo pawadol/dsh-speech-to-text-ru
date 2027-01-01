@@ -1,21 +1,24 @@
-# Upstream integration proposal
+# Upstream integration notes
 
-Status: historical community proposal for the original `almaziphone/dsh-speech-to-text-ru` repository. This fork, `pawadol/dsh-speech-to-text-ru`, now implements **GigaAM-v4 e2e CTC** as a direct replacement for the proposal's original GigaAM-v3 model.
+Status: implementation notes for the local `pawadol/dsh-speech-to-text-ru` package. The package exposes three q8 GigaAM engines and an external TinyASR INT4 provider while preserving the existing `speechToText` service contract.
 
 ## Why this belongs in the product
 
-DSH's optional Voice input bundle needs a local Russian recognizer while retaining offline inference. This provider reuses the existing `speechToText` service and `sherpa-onnx-node` runtime, so the microphone UI, preparation states, cancellation, settings and transcript insertion contracts remain unchanged.
+DSH's optional Voice input bundle needs a local recognizer while retaining offline inference. The GigaAM providers reuse the existing `speechToText` service and `sherpa-onnx-node` runtime; TinyASR uses the same registry contract through its own native CLI. The microphone UI, cancellation, settings and transcript insertion contracts remain unchanged.
 
 The current implementation has these properties:
 
 - GigaAM-v4 e2e CTC through `nemoCtc`, Russian and English, punctuation and capitalization.
-- Four selectable weight variants: INT8 (default), INT4, FP16 storage and FP32.
-- 16 kHz input with `featureDim: 64` for every GigaAM-v4 CTC variant.
+- GigaAM-v4 e2e RNN-T through a separate NeMo transducer `encoder/decoder/joiner` pipeline, Russian and English.
+- GigaAM-Multilingual-v2 e2e RNN-T through the same transducer pipeline, with 21 language codes and automatic mode.
+- TinyASR INT4 through a local `tinyasr-cli`, with RU/EN/UK and automatic language hints.
+- Only the q8 asset set is exposed: an INT8 CTC model or an INT8 RNN-T encoder with the matching decoder/joiner files.
+- 16 kHz input with `featureDim: 64` for every GigaAM engine; TinyASR uses its own TZF feature pipeline.
 - Revision-pinned Hugging Face assets with size and SHA-256 verification.
 - Silero VAD segmentation, an authenticated loopback worker, bounded queues and idle reclamation.
-- No model weights bundled in the npm package; the default INT8 preparation downloads approximately 244 MB.
+- No GigaAM model weights are bundled in the npm package; each GigaAM provider downloads its own pinned asset set on demand. TinyASR binary, TZF model and VAD are external local files and are not bundled.
 
-The upstream [GigaAM-v4 ONNX repository](https://huggingface.co/ai-babai/gigaam-v4-onnx) also contains RNN-T and streaming RNN-T packages. They use different model graphs and native configurations; this release exposes the CTC E2E variants through `precision`, not as unsupported engine aliases.
+The official `ai-sage` `rnnt` branches contain PyTorch/Safetensors checkpoints. The package therefore uses pinned sherpa-compatible ONNX conversions rather than the incompatible `encoder + advance + SentencePiece` layout from other ONNX packages.
 
 ## Proposed change set for an official bundle
 
@@ -30,11 +33,14 @@ The community package remains a functional prototype; the port should preserve t
 ## Compatibility and risk
 
 - No change to the `speechToText` service contract is required.
-- The native runtime is the same `sherpa-onnx-node` family already used by DSH speech providers.
-- The worker guards too-short native decodes and never forwards a language hint to the CTC model.
+- The GigaAM native runtime is the same `sherpa-onnx-node` family already used by DSH speech providers; TinyASR is a separate GPL-3.0-or-later runtime.
+- CTC and RNN-T native configurations are covered by dependency-free smoke tests.
+- The worker guards too-short native decodes and validates language hints per engine before inference.
 - Model downloads are the only network access; inference itself is local.
-- Real v4 INT8 validation on Windows confirmed direct decoding and the full worker + VAD path. Broader language, long-recording and other-precision evaluation remains necessary before making corpus-level quality claims.
+- A historical Windows CTC functional test confirmed direct decoding and the full worker + VAD path. Model-specific RNN-T results and broader language/long-recording evaluation should be recorded separately before making corpus-level quality claims.
 
 ## Current proof
 
-The fork was created through the authenticated GitHub browser and cloned locally. Its pinned v4 assets were downloaded and hash-verified. `scripts/transcribe.mjs` and the full worker + Silero VAD pipeline both transcribed the same Russian test WAV successfully with `sherpa-onnx-node` 1.13.8. The release manifest additionally pins the INT4, FP16 and FP32 CTC files from the same upstream snapshot.
+The pinned CTC assets were downloaded and hash-verified, and `scripts/transcribe.mjs` plus the full worker + Silero VAD pipeline successfully transcribed a Russian test WAV with `sherpa-onnx-node` 1.13.8. The q8 manifest additionally pins the separate RNN-T encoder, decoder, joiner and token files for both RNN-T engines; see `runtime/assets.json` and `docs/model-assets.json` for exact revisions and checksums.
+
+The TinyASR adapter was also run against the local Windows `tinyasr-cli.exe` with a synthetic one-second WAV. It exited 0 and returned `audioSeconds: 1` and `inferenceSeconds: 0.331`; no real-speech accuracy claim is made.
